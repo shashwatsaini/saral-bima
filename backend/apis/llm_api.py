@@ -7,12 +7,12 @@ from werkzeug.utils import secure_filename
 from backend.models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
 from backend.functions.ai_functions import summarize_policy_async
 
-ai_bp = Blueprint('ai_bp', __name__)
+llm_bp = Blueprint('llm_bp', __name__)
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 #need to add RBAC here to diff between existing/new user & agent
-@ai_bp.route("/chatbot", methods=["POST"])
+@llm_bp.route("/chatbot", methods=["POST"])
 def chatbot():
 
     user_id = request.form.get("user_id")

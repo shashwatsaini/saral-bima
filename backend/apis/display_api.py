@@ -36,3 +36,5 @@ def get_user_policies(user_id):
         })
 
     return jsonify({"policies": output}), 200
+
+#add display for showing nearest hospitals and garages
