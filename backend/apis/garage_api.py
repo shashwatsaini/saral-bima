@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify, current_app
 from models import db, Garage
 from sqlalchemy.exc import IntegrityError
 
-garage_bp = Blueprint('garage_bp', __name__, url_prefix='/api/garage')
+garage_bp = Blueprint('garage_bp', __name__)
 
 def serialize_garage(g: Garage):
     return {

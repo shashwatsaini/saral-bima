@@ -5,7 +5,7 @@ from datetime import date, datetime
 from models import db, Hospital
 from sqlalchemy.exc import IntegrityError
 
-hospital_bp = Blueprint('hospital_bp', __name__, url_prefix='/api/hospital')
+hospital_bp = Blueprint('hospital_bp', __name__)
 
 # dynamic serializer using SQLAlchemy table columns
 def serialize_model(obj):

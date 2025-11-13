@@ -4,12 +4,7 @@ from flask_migrate import Migrate
 from dotenv import load_dotenv
 import os
 from models import db
-from motorfetcheddata import motor_bp
-from garage_api import garage_bp
-from hospital_api import hospital_bp
-from healthfetcheddata_api import health_bp
-from user_api import user_bp
-from escalations_api import escalations_bp
+from apis import register_blueprint
 
 def create_app():
     # Load environment variables from .env file
@@ -20,6 +15,7 @@ def create_app():
     env = os.getenv('FLASK_ENV', 'local')
 
     app.config.from_object('config.DevelopmentConfig' if env == 'local' else 'config.ProductionConfig')
+    register_blueprint(app)
 
     db.init_app(app)
     migrate = Migrate(app, db)

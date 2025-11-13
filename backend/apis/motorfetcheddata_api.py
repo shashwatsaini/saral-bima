@@ -5,7 +5,7 @@ from datetime import date, datetime
 from models import db, MotorFetchedData
 from sqlalchemy.exc import IntegrityError
 
-motor_bp = Blueprint('motor_bp', __name__, url_prefix='/api/motor')
+motor_bp = Blueprint('motor_bp', __name__)
 
 # Helper: serialize SQLAlchemy MotorFetchedData -> JSON-friendly dict
 def serialize_motor(m: MotorFetchedData):

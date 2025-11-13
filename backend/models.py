@@ -92,6 +92,8 @@ class HealthFetchedData(db.Model):
     policyholder_name = db.Column(db.String(100))
     policyholder_age = db.Column(db.Integer)
     policyholder_gender = db.Column(db.String(1))
+    policyholder_address = db.Column(db.String(255))
+    policyholder_pincode = db.Column(db.String(10))
     plan_type = db.Column(db.String(100))
     policy_tenure = db.Column(db.Integer)
     insurer = db.Column(db.String(100))
@@ -119,3 +121,5 @@ class Hospital(db.Model):
     hospital_city = db.Column(db.String(100))
     hospital_pincode = db.Column(db.String(10))
     hospital_state = db.Column(db.String(100))
+
+#need to add my company policies table later
