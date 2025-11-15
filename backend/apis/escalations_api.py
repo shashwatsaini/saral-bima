@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from models import db, Escalations
 
-escalations_bp = Blueprint('escalations_bp', __name__, url_prefix='/api/escalations')
+escalations_bp = Blueprint('escalations_bp', __name__)
 
 # dynamic serializer
 def serialize_model(obj):
@@ -33,7 +33,7 @@ def get_writable_columns():
     return [c.name for c in Escalations.__table__.columns if c.name not in pk_names]
 
 # LIST (supports filtering by any existing column via query params)
-@escalations_bp.route('/', methods=['GET'])
+@escalations_bp.route('/get/all', methods=['GET'])
 def list_escalations():
     q = Escalations.query
     args = request.args
@@ -45,7 +45,7 @@ def list_escalations():
     return jsonify([serialize_model(r) for r in results]), 200
 
 # GET single (assumes integer primary key)
-@escalations_bp.route('/<int:eid>', methods=['GET'])
+@escalations_bp.route('/get/<int:eid>', methods=['GET'])
 def get_escalation(eid):
     obj = Escalations.query.get(eid)
     if not obj:
@@ -53,7 +53,7 @@ def get_escalation(eid):
     return jsonify(serialize_model(obj)), 200
 
 # POST create
-@escalations_bp.route('/', methods=['POST'])
+@escalations_bp.route('/create', methods=['POST'])
 def create_escalation():
     payload = request.get_json()
     if not payload:
@@ -102,7 +102,7 @@ def create_escalation():
     return jsonify(serialize_model(obj)), 201
 
 # PUT/PATCH update (partial allowed)
-@escalations_bp.route('/<int:eid>', methods=['PUT', 'PATCH'])
+@escalations_bp.route('/update/<int:eid>', methods=['PUT', 'PATCH'])
 def update_escalation(eid):
     obj = Escalations.query.get(eid)
     if not obj:
@@ -156,7 +156,7 @@ def update_escalation(eid):
     return jsonify(serialize_model(obj)), 200
 
 # DELETE
-@escalations_bp.route('/<int:eid>', methods=['DELETE'])
+@escalations_bp.route('/delete/<int:eid>', methods=['DELETE'])
 def delete_escalation(eid):
     obj = Escalations.query.get(eid)
     if not obj:

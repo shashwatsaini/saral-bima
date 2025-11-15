@@ -13,6 +13,7 @@ class User(db.Model):
     password = db.Column(db.String(255), nullable=False)
     creation_date = db.Column(db.DateTime, server_default=db.func.now())
     profile_picture = db.Column(db.String(255))
+    preferred_language = db.Column(db.String(50), default='en')
 
     # Relationships
     transactions = db.relationship('Transaction', backref='user', lazy=True)
@@ -121,5 +122,27 @@ class Hospital(db.Model):
     hospital_city = db.Column(db.String(100))
     hospital_pincode = db.Column(db.String(10))
     hospital_state = db.Column(db.String(100))
+
+class AnalyticsSnapshot(db.Model):
+    __tablename__ = 'analytics_snapshots'
+    id = db.Column(db.Integer, primary_key=True)
+    snapshot_date = db.Column(db.Date, nullable=False, unique=True, index=True)
+    total_users = db.Column(db.Integer, nullable=False)
+    active_users_30d = db.Column(db.Integer, nullable=False)
+    engagement_rate = db.Column(db.Numeric(5,4), nullable=False)   # e.g. 0.1234
+    uploads_per_day = db.Column(db.JSON, nullable=False)           # { "2025-11-01": 12, ... }
+    policy_type_counts = db.Column(db.JSON, nullable=False)        # { "motor": 120, "health": 45 }
+    demographics = db.Column(db.JSON, nullable=False)              # { "age_buckets": {...}, "gender": {...}, "city": {...} }
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+class ClaimProcessStep(db.Model):
+    __tablename__ = 'claim_process_steps'
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_type = db.Column(db.String(50), nullable=False)  
+    step_number = db.Column(db.Integer, nullable=False)
+    title = db.Column(db.String(255))
+    description = db.Column(db.Text)
+    icon = db.Column(db.String(100))
 
 #need to add my company policies table later

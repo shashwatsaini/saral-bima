@@ -5,7 +5,7 @@ from datetime import date, datetime
 from models import db, HealthFetchedData
 from sqlalchemy.exc import IntegrityError
 
-health_bp = Blueprint('health_bp', __name__, url_prefix='/api/health')
+health_bp = Blueprint('health_bp', __name__)
 
 # dynamic serializer
 def serialize_model(obj):
@@ -32,7 +32,7 @@ def get_writable_columns():
     return [c.name for c in HealthFetchedData.__table__.columns if c.name not in pk_names]
 
 # LIST with optional query filters (only existing columns are accepted)
-@health_bp.route('/', methods=['GET'])
+@health_bp.route('/get/all', methods=['GET'])
 def list_health():
     q = HealthFetchedData.query
     args = request.args
@@ -44,7 +44,7 @@ def list_health():
     return jsonify([serialize_model(r) for r in results]), 200
 
 # GET single by integer primary key (adjust if PK is non-int)
-@health_bp.route('/<int:hid>', methods=['GET'])
+@health_bp.route('/get/<int:hid>', methods=['GET'])
 def get_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:
@@ -52,7 +52,7 @@ def get_health(hid):
     return jsonify(serialize_model(obj)), 200
 
 # POST create
-@health_bp.route('/', methods=['POST'])
+@health_bp.route('/create', methods=['POST'])
 def create_health():
     payload = request.get_json()
     if not payload:
@@ -102,7 +102,7 @@ def create_health():
     return jsonify(serialize_model(obj)), 201
 
 # PUT/PATCH update (partial updates allowed)
-@health_bp.route('/<int:hid>', methods=['PUT', 'PATCH'])
+@health_bp.route('/update/<int:hid>', methods=['PUT', 'PATCH'])
 def update_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:
@@ -156,7 +156,7 @@ def update_health(hid):
     return jsonify(serialize_model(obj)), 200
 
 # DELETE
-@health_bp.route('/<int:hid>', methods=['DELETE'])
+@health_bp.route('/delete/<int:hid>', methods=['DELETE'])
 def delete_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:
