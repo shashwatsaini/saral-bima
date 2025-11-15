@@ -46,7 +46,7 @@ def serialize_motor(m: MotorFetchedData):
 
 # GET /api/motor/              -> list all (with optional query params)
 # GET /api/motor/<int:id>      -> single record
-@motor_bp.route('/', methods=['GET'])
+@motor_bp.route('/all', methods=['GET'])
 def list_motor():
     args = request.args
     # optional filters: veh_registration_no, insurer, mfg_year
@@ -64,7 +64,7 @@ def list_motor():
     results = query.all()
     return jsonify([serialize_motor(r) for r in results]), 200
 
-@motor_bp.route('/<int:gid>', methods=['GET'])
+@motor_bp.route('/get/<int:gid>', methods=['GET'])
 def get_motor(gid):
     record = MotorFetchedData.query.get(gid)
     if not record:
@@ -72,7 +72,7 @@ def get_motor(gid):
     return jsonify(serialize_motor(record)), 200
 
 # POST /api/motor/  -> create record
-@motor_bp.route('/', methods=['POST'])
+@motor_bp.route('/create', methods=['POST'])
 def create_motor():
     payload = request.get_json()
     if not payload:
@@ -129,7 +129,7 @@ def create_motor():
     return jsonify(serialize_motor(obj)), 201
 
 # PUT /api/motor/<int:id>  -> update record (partial updates allowed)
-@motor_bp.route('/<int:gid>', methods=['PUT', 'PATCH'])
+@motor_bp.route('/update/<int:gid>', methods=['PUT', 'PATCH'])
 def update_motor(gid):
     obj = MotorFetchedData.query.get(gid)
     if not obj:
@@ -184,7 +184,7 @@ def update_motor(gid):
     return jsonify(serialize_motor(obj)), 200
 
 # DELETE /api/motor/<int:id>
-@motor_bp.route('/<int:gid>', methods=['DELETE'])
+@motor_bp.route('/delete/<int:gid>', methods=['DELETE'])
 def delete_motor(gid):
     obj = MotorFetchedData.query.get(gid)
     if not obj:
