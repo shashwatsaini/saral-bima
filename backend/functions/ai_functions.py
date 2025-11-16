@@ -167,3 +167,41 @@ def extract_json_from_response(response_text: str):
         json_str = re.sub(r",\s*}", "}", json_str)
         json_str = re.sub(r",\s*]", "]", json_str)
         return json.loads(json_str)
+
+async def llm_chat_response(model, api_key, user_query, policy_type, summary_data):
+    """
+    Creates a structured message for the LLM.
+    Sends user's question + policy extracted fields + policy type.
+    """
+    #from mistralai import Mistral
+
+    SYSTEM_PROMPT = """
+        You are an insurance expert chatbot.
+        Use ONLY the extracted policy fields provided.
+        If the user asks about something not included, tell them it's not available.
+        Always answer in simple language.
+    """
+
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT
+        },
+        {
+            "role": "user",
+            "content": (
+                f"User Query: {user_query}\n"
+                f"Policy Type: {policy_type}\n"
+                f"Extracted Policy Fields (JSON):\n{json.dumps(summary_data, indent=2)}"
+            )
+        }
+    ]
+
+    async with Mistral(api_key=api_key) as client:
+        completion = await client.chat.complete_async(
+            model=model,
+            messages=messages,
+            temperature=0.2
+        )
+
+    return completion.choices[0].message.content.strip()

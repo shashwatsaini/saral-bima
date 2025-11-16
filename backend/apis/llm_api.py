@@ -5,49 +5,12 @@ import uuid
 from flask import Blueprint, request, jsonify, current_app
 from werkzeug.utils import secure_filename
 from models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
-from functions.ai_functions import summarize_policy_async
+from functions.ai_functions import summarize_policy_async, llm_chat_response
 
 llm_bp = Blueprint('llm_bp', __name__)
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-async def llm_chat_response(model, api_key, user_query, policy_type, summary_data):
-    """
-    Creates a structured message for the LLM.
-    Sends user's question + policy extracted fields + policy type.
-    """
-    from mistralai import Mistral
-
-    SYSTEM_PROMPT = """
-        You are an insurance expert chatbot.
-        Use ONLY the extracted policy fields provided.
-        If the user asks about something not included, tell them it's not available.
-        Always answer in simple language.
-    """
-
-    messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT
-        },
-        {
-            "role": "user",
-            "content": (
-                f"User Query: {user_query}\n"
-                f"Policy Type: {policy_type}\n"
-                f"Extracted Policy Fields (JSON):\n{json.dumps(summary_data, indent=2)}"
-            )
-        }
-    ]
-
-    async with Mistral(api_key=api_key) as client:
-        completion = await client.chat.complete_async(
-            model=model,
-            messages=messages,
-            temperature=0.2
-        )
-
-    return completion.choices[0].message.content.strip()
 
 #need to add RBAC here to diff between existing/new user & agent
 @llm_bp.route("/chatbot", methods=["POST"])

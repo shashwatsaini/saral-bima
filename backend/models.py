@@ -145,4 +145,22 @@ class ClaimProcessStep(db.Model):
     description = db.Column(db.Text)
     icon = db.Column(db.String(100))
 
+class RenewalReminder(db.Model):
+    __tablename__ = 'renewal_reminders'
+
+    id = db.Column(db.Integer, primary_key=True)
+    policy_number = db.Column(db.String(50), nullable=False)
+    reminder_type = db.Column(db.String(10), nullable=False)  # "30d", "7d", "1d"
+    sent_at = db.Column(db.DateTime, server_default=db.func.now())
+
+class FAQ(db.Model):
+    __tablename__ = 'faqs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    question = db.Column(db.Text, nullable=False)
+    answer = db.Column(db.Text, nullable=False)
+    source = db.Column(db.String(50), default="ai")  # ai/manual
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
 #need to add my company policies table later
