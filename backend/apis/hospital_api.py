@@ -2,8 +2,10 @@
 from flask import Blueprint, request, jsonify, current_app
 from decimal import Decimal
 from datetime import date, datetime
-from models import db, Hospital
+from ..models import db, Hospital
 from sqlalchemy.exc import IntegrityError
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 hospital_bp = Blueprint('hospital_bp', __name__)
 
@@ -33,6 +35,8 @@ def get_writable_columns():
 
 # GET list (supports optional filters if columns exist: hospital_city, hospital_state, hospital_pincode)
 @hospital_bp.route('/get', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def list_hospitals():
     try:
         q = Hospital.query
@@ -52,6 +56,8 @@ def list_hospitals():
 
 # GET single by primary key. If table uses composite PK this will try first PK only.
 @hospital_bp.route('/get/<int:hid>', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def get_hospital(hid):
     try:
         obj = Hospital.query.get(hid)
@@ -64,6 +70,8 @@ def get_hospital(hid):
 
 # POST create
 @hospital_bp.route('/create', methods=['POST'])
+@jwt_required()
+@role_required(["admin"])
 def create_hospital():
     try:
         payload = request.get_json()
@@ -121,6 +129,8 @@ def create_hospital():
 
 # PUT/PATCH update (partial updates allowed)
 @hospital_bp.route('/update/<int:hid>', methods=['PUT', 'PATCH'])
+@jwt_required()
+@role_required(["admin"])
 def update_hospital(hid):
     try:
         obj = Hospital.query.get(hid)
@@ -179,6 +189,8 @@ def update_hospital(hid):
 
 # DELETE
 @hospital_bp.route('/delete/<int:hid>', methods=['DELETE'])
+@jwt_required()
+@role_required(["admin"])
 def delete_hospital(hid):
     try:
         obj = Hospital.query.get(hid)

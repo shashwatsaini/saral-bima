@@ -2,8 +2,10 @@
 from flask import Blueprint, request, jsonify, current_app
 from decimal import Decimal
 from datetime import date, datetime
-from models import db, HealthFetchedData
+from ..models import db, HealthFetchedData
 from sqlalchemy.exc import IntegrityError
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 health_bp = Blueprint('health_bp', __name__)
 
@@ -33,6 +35,8 @@ def get_writable_columns():
 
 # LIST with optional query filters (only existing columns are accepted)
 @health_bp.route('/get/all', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def list_health():
     q = HealthFetchedData.query
     args = request.args
@@ -45,6 +49,8 @@ def list_health():
 
 # GET single by integer primary key (adjust if PK is non-int)
 @health_bp.route('/get/<int:hid>', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def get_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:
@@ -53,6 +59,8 @@ def get_health(hid):
 
 # POST create
 @health_bp.route('/create', methods=['POST'])
+@jwt_required()
+@role_required(["customer"])
 def create_health():
     payload = request.get_json()
     if not payload:
@@ -103,6 +111,8 @@ def create_health():
 
 # PUT/PATCH update (partial updates allowed)
 @health_bp.route('/update/<int:hid>', methods=['PUT', 'PATCH'])
+@jwt_required()
+@role_required(["customer"])
 def update_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:
@@ -157,6 +167,8 @@ def update_health(hid):
 
 # DELETE
 @health_bp.route('/delete/<int:hid>', methods=['DELETE'])
+@jwt_required()
+@role_required(["customer"])
 def delete_health(hid):
     obj = HealthFetchedData.query.get(hid)
     if not obj:

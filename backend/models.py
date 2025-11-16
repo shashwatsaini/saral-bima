@@ -52,10 +52,10 @@ class FetchedDetails(db.Model):
     # Relationships (conditional — either Motor or Health)
     motor_data = db.relationship('MotorFetchedData', foreign_keys=[granular_data_field_id],
                                  primaryjoin='FetchedDetails.granular_data_field_id==MotorFetchedData.granular_data_field_id',
-                                 backref='fetched_detail', uselist=False)
+                                 backref='fetched_detail', uselist=False, overlaps="health_data")
     health_data = db.relationship('HealthFetchedData', foreign_keys=[granular_data_field_id],
                                   primaryjoin='FetchedDetails.granular_data_field_id==HealthFetchedData.granular_data_field_id',
-                                  backref='fetched_detail', uselist=False)
+                                  backref='fetched_detail', uselist=False, overlaps="motor_data")
 
 class MotorFetchedData(db.Model):
     __tablename__ = 'motor_fetched_data'
@@ -162,5 +162,15 @@ class FAQ(db.Model):
     source = db.Column(db.String(50), default="ai")  # ai/manual
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
+class RefreshToken(db.Model):
+    __tablename__ = "refresh_tokens"
+
+    jti = db.Column(db.String(255), primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False)
+    revoked = db.Column(db.Boolean, default=False)
+    replaced_by = db.Column(db.String(255))
+    expires_at = db.Column(db.DateTime)
+    user_agent = db.Column(db.String(255))
+    ip = db.Column(db.String(50))
 
 #need to add my company policies table later

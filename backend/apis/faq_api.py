@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
-from models import db, Escalation, FAQ
-from functions.faq_functions import generate_faqs_from_escalations
+from ..models import db, Escalation, FAQ
+from ..functions.faq_functions import generate_faqs_from_escalations
 import os
 
 faq_bp = Blueprint("faq_api", __name__)

@@ -1,7 +1,7 @@
 from celery import Celery, shared_task
 from datetime import date
-from models import db, FetchedDetails, RenewalReminder
-from renewal_email import send_email
+from .models import db, FetchedDetails, RenewalReminder
+from .renewal_email import send_email
 
 def send_renewal_email(user_email, policy_number, days_left, expiry_date):
     subject = f"Policy Renewal Reminder – {policy_number}"
@@ -18,7 +18,6 @@ Regards,
 Saral Bima Team
 """
 
-    # Uses existing mail.py SMTP function
     send_email(
         to_address=user_email,
         subject=subject,

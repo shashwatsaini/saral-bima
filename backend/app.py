@@ -3,11 +3,14 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from dotenv import load_dotenv
 import os
-from models import db
-from apis import register_blueprint
-from celery_init import celery_init_app
-from celery_tasks import send_policy_renewal_reminders
+from .models import db
+from .apis import register_blueprint
+from .celery_init import celery_init_app
+from .celery_tasks import send_policy_renewal_reminders
 from celery.schedules import crontab
+from flask_jwt_extended import JWTManager
+from .jwt_integration import init_jwt
+from .apis.auth_api import auth_bp
 
 def create_app():
     # Load environment variables from .env file
@@ -17,11 +20,14 @@ def create_app():
 
     env = os.getenv('FLASK_ENV', 'local')
 
-    app.config.from_object('config.DevelopmentConfig' if env == 'local' else 'config.ProductionConfig')
+    app.config.from_object('backend.config.DevelopmentConfig' if env == 'local' else 'backend.config.ProductionConfig')
     register_blueprint(app)
 
+    jwt = JWTManager(app)
+    init_jwt(jwt)
+
     db.init_app(app)
-    migrate = Migrate(app, db)
+    migrate = Migrate(app, db, directory='backend/migrations')
 
     return app
 

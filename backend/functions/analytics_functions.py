@@ -1,7 +1,7 @@
 # analytics.py
 from datetime import date, datetime, timedelta
 from sqlalchemy import func
-from models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot
+from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot
 
 def compute_daily_analytics(as_of_date: date = None):
     if as_of_date is None:

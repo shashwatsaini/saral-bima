@@ -4,7 +4,7 @@ from decimal import Decimal
 from datetime import date, datetime
 from sqlalchemy.exc import IntegrityError
 
-from models import db, Escalation as Escalations # incorrect name
+from ..models import db, Escalation as Escalations # incorrect name
 
 escalations_bp = Blueprint('escalations_bp', __name__)
 

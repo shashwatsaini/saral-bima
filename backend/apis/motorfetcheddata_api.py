@@ -2,8 +2,10 @@
 from flask import Blueprint, request, jsonify, current_app
 from decimal import Decimal
 from datetime import date, datetime
-from models import db, MotorFetchedData
+from ..models import db, MotorFetchedData
 from sqlalchemy.exc import IntegrityError
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 motor_bp = Blueprint('motor_bp', __name__)
 
@@ -47,6 +49,8 @@ def serialize_motor(m: MotorFetchedData):
 # GET /api/motor/              -> list all (with optional query params)
 # GET /api/motor/<int:id>      -> single record
 @motor_bp.route('/all', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def list_motor():
     args = request.args
     # optional filters: veh_registration_no, insurer, mfg_year
@@ -65,6 +69,8 @@ def list_motor():
     return jsonify([serialize_motor(r) for r in results]), 200
 
 @motor_bp.route('/get/<int:gid>', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def get_motor(gid):
     record = MotorFetchedData.query.get(gid)
     if not record:
@@ -73,6 +79,8 @@ def get_motor(gid):
 
 # POST /api/motor/  -> create record
 @motor_bp.route('/create', methods=['POST'])
+@jwt_required()
+@role_required(["customer"])
 def create_motor():
     payload = request.get_json()
     if not payload:
@@ -130,6 +138,8 @@ def create_motor():
 
 # PUT /api/motor/<int:id>  -> update record (partial updates allowed)
 @motor_bp.route('/update/<int:gid>', methods=['PUT', 'PATCH'])
+@jwt_required()
+@role_required(["customer"])
 def update_motor(gid):
     obj = MotorFetchedData.query.get(gid)
     if not obj:
@@ -185,6 +195,8 @@ def update_motor(gid):
 
 # DELETE /api/motor/<int:id>
 @motor_bp.route('/delete/<int:gid>', methods=['DELETE'])
+@jwt_required()
+@role_required(["customer"])
 def delete_motor(gid):
     obj = MotorFetchedData.query.get(gid)
     if not obj:

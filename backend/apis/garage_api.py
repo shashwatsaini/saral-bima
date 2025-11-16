@@ -1,7 +1,9 @@
 # garage_api.py
 from flask import Blueprint, request, jsonify, current_app
-from models import db, Garage
+from ..models import db, Garage
 from sqlalchemy.exc import IntegrityError
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 garage_bp = Blueprint('garage_bp', __name__)
 
@@ -18,6 +20,8 @@ def serialize_garage(g: Garage):
 
 # GET /api/garage/  -> list garages (optional filters: city, state, pincode)
 @garage_bp.route('/', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def list_garages():
     try:
         q = Garage.query
@@ -37,6 +41,8 @@ def list_garages():
 
 # GET /api/garage/<int:id> -> single garage
 @garage_bp.route('/<int:gid>', methods=['GET'])
+@jwt_required()
+@role_required(["customer"])
 def get_garage(gid):
     try:
         g = Garage.query.get(gid)
@@ -49,6 +55,8 @@ def get_garage(gid):
 
 # POST /api/garage/ -> create a garage
 @garage_bp.route('/', methods=['POST'])
+@jwt_required()
+@role_required(["admin"])
 def create_garage():
     try:
         payload = request.get_json()
@@ -86,6 +94,8 @@ def create_garage():
 
 # PUT/PATCH /api/garage/<int:id> -> update garage (partial allowed)
 @garage_bp.route('/<int:gid>', methods=['PUT', 'PATCH'])
+@jwt_required()
+@role_required(["admin"])
 def update_garage(gid):
     try:
         obj = Garage.query.get(gid)
@@ -123,6 +133,8 @@ def update_garage(gid):
 
 # DELETE /api/garage/<int:id>
 @garage_bp.route('/<int:gid>', methods=['DELETE'])
+@jwt_required()
+@role_required(["admin"])
 def delete_garage(gid):
     try:
         obj = Garage.query.get(gid)

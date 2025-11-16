@@ -1,12 +1,16 @@
 import json
 from flask import Blueprint, request, jsonify, current_app
-from models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
-from functions.get_hospitals_functions import get_nearest_hospitals
+from ..models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
+from ..functions.get_hospitals_functions import get_nearest_hospitals
 from flask_login import current_user
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 display_bp = Blueprint('display_bp', __name__)
 
 @display_bp.route("/policy/<int:user_id>", methods=["GET"])
+@jwt_required()
+@role_required(["customer"])
 def get_user_policies(user_id):
     try:
         transactions = Transaction.query.filter_by(user_id=user_id).all()
@@ -46,6 +50,8 @@ def get_user_policies(user_id):
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/analytics", methods=["GET"])
+@jwt_required()
+@role_required(["admin"])
 def get_latest_snapshot():
     try:
         snap = AnalyticsSnapshot.query.order_by(AnalyticsSnapshot.snapshot_date.desc()).first()
@@ -65,6 +71,8 @@ def get_latest_snapshot():
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/hospitals/nearest/<string:policy_number>", methods=["GET"])
+@jwt_required()
+@role_required(["customer"])
 def nearest_hospitals(policy_number):
     try:
         hospitals, error = get_nearest_hospitals(policy_number)
@@ -91,6 +99,8 @@ def nearest_hospitals(policy_number):
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/language", methods=["GET"])
+@jwt_required()
+@role_required(["customer"])
 def get_language():
     try:
         return jsonify({
@@ -102,6 +112,8 @@ def get_language():
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/update_language", methods=["PUT"])
+@jwt_required()
+@role_required(["customer"])
 def update_language():
     try:
         data = request.get_json()
@@ -131,6 +143,8 @@ def update_language():
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/claim_steps", methods=["GET"])
+@jwt_required()
+@role_required(["customer"])
 def get_health_claim_steps():
     try:
         steps = ClaimProcessStep.query.filter_by(product_type="health") \

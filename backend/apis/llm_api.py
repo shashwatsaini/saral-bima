@@ -4,8 +4,10 @@ import json
 import uuid
 from flask import Blueprint, request, jsonify, current_app
 from werkzeug.utils import secure_filename
-from models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
-from functions.ai_functions import summarize_policy_async, llm_chat_response
+from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
+from ..functions.ai_functions import summarize_policy_async, llm_chat_response
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
 llm_bp = Blueprint('llm_bp', __name__)
 UPLOAD_FOLDER = "uploads"
@@ -14,6 +16,8 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 #need to add RBAC here to diff between existing/new user & agent
 @llm_bp.route("/chatbot", methods=["POST"])
+@jwt_required()
+@role_required(["customer", "admin", "user"])
 def chatbot():
     try:
         user_id = request.form.get("user_id")
