@@ -1,7 +1,7 @@
 import json
 from flask import Blueprint, request, jsonify, current_app
-from backend.models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
-from backend.functions.get_hospitals_functions import get_nearest_hospitals
+from models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
+from functions.get_hospitals_functions import get_nearest_hospitals
 from flask_login import current_user
 
 display_bp = Blueprint('display_bp', __name__)

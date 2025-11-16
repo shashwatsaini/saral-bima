@@ -60,7 +60,7 @@ class FetchedDetails(db.Model):
 class MotorFetchedData(db.Model):
     __tablename__ = 'motor_fetched_data'
 
-    granular_data_field_id = db.Column(db.Integer, primary_key=True)
+    granular_data_field_id = db.Column(db.BigInteger, primary_key=True)
     policy_start_date = db.Column(db.Date)
     policy_end_date = db.Column(db.Date)
     premiumamount = db.Column(db.Numeric(12, 2))
@@ -83,7 +83,7 @@ class MotorFetchedData(db.Model):
 class HealthFetchedData(db.Model):
     __tablename__ = 'health_fetched_data'
 
-    granular_data_field_id = db.Column(db.Integer, primary_key=True)
+    granular_data_field_id = db.Column(db.BigInteger, primary_key=True)
     policy_start_date = db.Column(db.Date)
     policy_end_date = db.Column(db.Date)
     premiumamount = db.Column(db.Numeric(12, 2))

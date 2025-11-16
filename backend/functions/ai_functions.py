@@ -1,3 +1,10 @@
+import os
+import json
+import regex as re
+import asyncio
+from PyPDF2 import PdfReader
+from mistralai import Mistral
+
 def extract_text_from_pdf(pdf_path: str) -> str:
     """Extract text from all pages in a PDF."""
     reader = PdfReader(pdf_path)
@@ -7,6 +14,7 @@ def extract_text_from_pdf(pdf_path: str) -> str:
 def chunk_text(text: str, max_chars: int = 4000) -> list[str]:
     """Split long text into overlapping chunks."""
     return [text[i:i + max_chars] for i in range(0, len(text), max_chars)]
+
 
 async def summarize_chunk_async(mistral: Mistral, model: str, chunk: str, policy_type: str) -> tuple[str, int]:
     """Asynchronously summarize one chunk of text with Mistral."""
@@ -62,7 +70,7 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
             "insurer": "...",
             "summary": "..."
         }
-    else:  # motor
+    else:
         schema = {
             "policy_type": "motor",
             "policy_start_date": "...",
@@ -127,8 +135,8 @@ async def summarize_policy_async(pdf_path: str, model: str, api_key: str, policy
         partial_summaries = []
         total_tokens = 0
 
-        for coro in async_tqdm.as_completed(tasks, total=len(tasks)):
-            summary, tokens = await coro
+        for task in asyncio.as_completed(tasks):
+            summary, tokens = await task
             partial_summaries.append(summary)
             total_tokens += tokens
 
@@ -140,25 +148,22 @@ async def summarize_policy_async(pdf_path: str, model: str, api_key: str, policy
 
     return final_summary, total_tokens
 
+
 def extract_json_from_response(response_text: str):
-    # Try to find JSON inside ```json ... ``` or ``` ... ```
+    """Extract JSON inside ```json``` fences or inside the first {...} block."""
     match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", response_text)
     if match:
         json_str = match.group(1)
     else:
-        # fallback: try to find first { ... } block
         match = re.search(r"(\{[\s\S]*\})", response_text)
         if not match:
             raise ValueError("No JSON object found in response.")
         json_str = match.group(1)
 
-    # Clean and parse
     try:
         return json.loads(json_str)
     except json.JSONDecodeError:
-        # If JSON is invalid (e.g., trailing commas), attempt to repair minimal issues
         json_str = json_str.replace("\n", " ").replace("\r", " ")
         json_str = re.sub(r",\s*}", "}", json_str)
         json_str = re.sub(r",\s*]", "]", json_str)
         return json.loads(json_str)
-    

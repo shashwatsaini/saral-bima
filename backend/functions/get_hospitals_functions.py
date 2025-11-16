@@ -1,4 +1,4 @@
-from backend.models import db, Hospital, MotorFetchedData, HealthFetchedData, FetchedDetails
+from models import db, Hospital, MotorFetchedData, HealthFetchedData, FetchedDetails
 from sqlalchemy import func
 
 def pincode_distance(p1: str, p2: str):
