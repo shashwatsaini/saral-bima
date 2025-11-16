@@ -18,7 +18,7 @@ Regards,
 Saral Bima Team
 """
 
-    # Uses your existing mail.py SMTP function
+    # Uses existing mail.py SMTP function
     send_email(
         to_address=user_email,
         subject=subject,
