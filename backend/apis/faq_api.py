@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 from models import db, Escalation, FAQ
 from functions.faq_functions import generate_faqs_from_escalations
+import os
 
 faq_bp = Blueprint("faq_api", __name__)
 
@@ -39,7 +40,11 @@ def generate_faqs():
         return jsonify({"message": "No escalations found to generate FAQs."}), 404
 
     # 2. Generate FAQs using LLM (placeholder for now)
-    generated_faqs = generate_faqs_from_escalations(escalation_texts)
+    generated_faqs = generate_faqs_from_escalations(
+        model='mistral-medium-2505',
+        api_key=os.getenv("MISTRAL_API_KEY"),
+        escalation_texts=escalation_texts
+    )
 
     # 3. Save new FAQs to DB
     new_faq_objs = []

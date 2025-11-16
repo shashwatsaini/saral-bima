@@ -173,7 +173,6 @@ async def llm_chat_response(model, api_key, user_query, policy_type, summary_dat
     Creates a structured message for the LLM.
     Sends user's question + policy extracted fields + policy type.
     """
-    #from mistralai import Mistral
 
     SYSTEM_PROMPT = """
         You are an insurance expert chatbot.

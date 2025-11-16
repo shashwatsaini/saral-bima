@@ -1,4 +1,4 @@
-from celery import Celery
+from celery import Celery, shared_task
 from datetime import date
 from models import db, FetchedDetails, RenewalReminder
 from renewal_email import send_email
@@ -26,7 +26,7 @@ Saral Bima Team
         content="plain"
     )
 
-@Celery.task(name='send_renewal_reminders')
+@shared_task(name='send_renewal_reminders')
 def send_policy_renewal_reminders():
     today = date.today()
 
