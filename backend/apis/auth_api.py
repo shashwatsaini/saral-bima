@@ -1,5 +1,9 @@
 from flask import Blueprint, request, jsonify, make_response
+<<<<<<< HEAD
 from werkzeug.security import check_password_hash
+=======
+from werkzeug.security import check_password_hash, generate_password_hash
+>>>>>>> 0af5586 (Integration-1 Implemented)
 from datetime import datetime, timedelta, timezone
 
 from flask_jwt_extended import (
@@ -7,7 +11,11 @@ from flask_jwt_extended import (
     get_jwt_identity, jwt_required
 )
 
+<<<<<<< HEAD
 from backend.models import db, User, RefreshToken
+=======
+from ..models import db, User, RefreshToken
+>>>>>>> 0af5586 (Integration-1 Implemented)
 
 auth_bp = Blueprint("auth_api", __name__)
 
@@ -25,7 +33,60 @@ def store_refresh_jti(jti, user_id, expires_at):
     )
     db.session.add(rt)
     db.session.commit()
+<<<<<<< HEAD
 
+=======
+    
+# -----------------------------
+# Sign Up
+# -----------------------------
+
+@auth_bp.route("/register", methods=["POST"])
+def register():
+    data = request.get_json() or {}
+    name = data.get("name")
+    email = data.get("email")
+    password = data.get("password")
+    # role defaults to "user" if not provided
+    role = data.get("role", "customer")
+    # optional fields from request
+    profile_picture = data.get("profile_picture")  # can be None
+    preferred_language = data.get("preferred_language", "en")
+    # explicit creation timestamp
+    creation_date = datetime.utcnow()
+
+    if not name or not email or not password:
+        return {"message": "name, email and password are required"}, 400
+
+    if User.query.filter_by(email=email).first():
+        return {"message": "Email already registered"}, 409
+
+    hashed = generate_password_hash(password)
+    user = User(
+        name=name,
+        email=email,
+        password=hashed,
+        role=role,
+        profile_picture=profile_picture,
+        preferred_language=preferred_language,
+        creation_date=creation_date
+    )
+    db.session.add(user)
+    db.session.commit()
+
+    return jsonify({
+        "message": "User created",
+        "user": {
+            "user_id": user.user_id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "creation_date": user.creation_date.isoformat() if user.creation_date else None,
+            "profile_picture": user.profile_picture,
+            "preferred_language": user.preferred_language
+        }
+    }), 201
+>>>>>>> 0af5586 (Integration-1 Implemented)
 
 # -----------------------------
 # Login

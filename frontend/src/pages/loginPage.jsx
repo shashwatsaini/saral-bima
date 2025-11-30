@@ -1,10 +1,57 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Mail, Lock } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
 
 export default function LoginPage() {
-    const handleSubmit = (e) => {
+
+    const [faqs, setFaqs] = useState([]);
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        fetch("http://localhost:5000/api/faqs/")
+            .then((res) => res.json())
+            .then((data) => {
+                console.log("Fetched FAQs:", data);
+                setFaqs(data);
+            })
+            .catch((err) => console.error("FAQ Fetch Error:", err));
+    }, []);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log('Login form submitted');
+        setError("");
+        setLoading(true);
+        try {
+            const res = await fetch("http://localhost:5000/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setError(data.message || "Login failed");
+                setLoading(false);
+                return;
+            }
+            // store tokens (adjust storage/location as needed)
+            if (data.access_token) localStorage.setItem("access_token", data.access_token);
+            if (data.refresh_token) localStorage.setItem("refresh_token", data.refresh_token);
+            // optional: store user_id/role
+            if (data.user_id) localStorage.setItem("user_id", data.user_id);
+            if (data.role) localStorage.setItem("role", data.role);
+
+            // redirect to upload page
+            navigate("/upload-policy");
+        } catch (err) {
+            console.error("Login error:", err);
+            setError("Network error");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -40,6 +87,8 @@ export default function LoginPage() {
                             <input
                                 type="text"
                                 id="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 placeholder="you@example.com"
                                 className="w-full pl-11 pr-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
                             />
@@ -60,17 +109,21 @@ export default function LoginPage() {
                             <input
                                 type="password"
                                 id="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
                                 className="w-full pl-11 pr-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
                             />
                         </div>
                     </div>
 
+                    {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
                     <button
                         type="submit"
-                        className="w-full bg-indigo-600 text-white py-3.5 rounded-lg font-semibold text-sm uppercase tracking-wide hover:bg-indigo-700 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        disabled={loading}
+                        className={`w-full ${loading ? "bg-indigo-400" : "bg-indigo-600 hover:bg-indigo-700"} text-white py-3.5 rounded-lg font-semibold text-sm uppercase tracking-wide transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2`}
                     >
-                        Login
+                        {loading ? "Logging in..." : "Login"}
                     </button>
                 </form>
 
@@ -81,28 +134,38 @@ export default function LoginPage() {
                     >
                         Forgot Password?
                     </a>
-                    <a href="#" className="text-gray-700 hover:text-black">
+                    <Link to="/register" className="text-gray-700 hover:text-black">
                         New User?{' '}
                         <span className="font-medium text-indigo-600 hover:underline">
                             Sign Up
                         </span>
-                    </a>
+                    </Link>
                 </div>
             </div>
 
             <div className="flex flex-col md:flex-row gap-6 lg:gap-8 mt-10 w-full max-w-4xl">
 
+                {/* FAQ SECTION DYNAMIC */}
                 <div className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1">
                     <h3 className="text-lg font-semibold text-gray-800 mb-3">
                         FAQ Section
                     </h3>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                        Find answers to common questions about our insurance plans, claims,
-                        and account management. We're here to help you understand your
-                        coverage better.
-                    </p>
+
+                    {faqs.length === 0 ? (
+                        <p className="text-sm text-gray-500">No FAQs...</p>
+                    ) : (
+                        <ul className="space-y-3">
+                            {faqs.map((faq) => (
+                                <li key={faq.id} className="border-b pb-2">
+                                    <p className="font-medium text-gray-800">{faq.question}</p>
+                                    <p className="text-sm text-gray-600">{faq.answer}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
 
+                {/* NEWS */}
                 <div className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1">
                     <h3 className="text-lg font-semibold text-gray-800 mb-3">
                         General Insurance News

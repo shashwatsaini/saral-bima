@@ -12,7 +12,11 @@ class User(db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
     creation_date = db.Column(db.DateTime, server_default=db.func.now())
+<<<<<<< HEAD
     profile_picture = db.Column(db.String(255))
+=======
+    profile_picture = db.Column(db.String(255),nullable=True)
+>>>>>>> 0af5586 (Integration-1 Implemented)
     preferred_language = db.Column(db.String(50), default='en')
 
     # Relationships
@@ -47,7 +51,11 @@ class FetchedDetails(db.Model):
     policy_number = db.Column(db.String(50), primary_key=True)
     transaction_id = db.Column(db.Integer, db.ForeignKey('transactions.transaction_id'), nullable=False)
     product = db.Column(db.String(50), nullable=False)
+<<<<<<< HEAD
     granular_data_field_id = db.Column(db.BigInteger, nullable=False)
+=======
+    granular_data_field_id = db.Column(db.Integer, nullable=False)
+>>>>>>> 0af5586 (Integration-1 Implemented)
 
     # Relationships (conditional — either Motor or Health)
     motor_data = db.relationship('MotorFetchedData', foreign_keys=[granular_data_field_id],
@@ -66,6 +74,7 @@ class MotorFetchedData(db.Model):
     premiumamount = db.Column(db.Numeric(12, 2))
     idv = db.Column(db.Numeric(12, 2))
     coverages = db.Column(db.Text)
+<<<<<<< HEAD
     insurer = db.Column(db.Text)
     od_premium = db.Column(db.Numeric(12, 2))
     tp_premium = db.Column(db.Numeric(12, 2))
@@ -79,6 +88,21 @@ class MotorFetchedData(db.Model):
     fuel = db.Column(db.Text)
     ncb = db.Column(db.Numeric(5, 2))
     package_type = db.Column(db.Text)
+=======
+    insurer = db.Column(db.String(100))
+    od_premium = db.Column(db.Numeric(12, 2))
+    tp_premium = db.Column(db.Numeric(12, 2))
+    veh_registration_no = db.Column(db.String(50), unique=True)
+    mfg_year = db.Column(db.Integer)
+    veh_make = db.Column(db.String(100))
+    veh_model = db.Column(db.String(100))
+    policy_holder_name = db.Column(db.String(100))
+    policyholder_address = db.Column(db.String(255))
+    policyholder_pincode = db.Column(db.String(10))
+    fuel = db.Column(db.String(20))
+    ncb = db.Column(db.Numeric(5, 2))
+    package_type = db.Column(db.String(50))
+>>>>>>> 0af5586 (Integration-1 Implemented)
 
 class HealthFetchedData(db.Model):
     __tablename__ = 'health_fetched_data'
@@ -89,6 +113,7 @@ class HealthFetchedData(db.Model):
     premiumamount = db.Column(db.Numeric(12, 2))
     suminsured = db.Column(db.Numeric(12, 2))
     coverages = db.Column(db.Text)
+<<<<<<< HEAD
     waiting_period = db.Column(db.Text)
     policyholder_name = db.Column(db.Text)
     policyholder_age = db.Column(db.Integer)
@@ -101,6 +126,20 @@ class HealthFetchedData(db.Model):
     inclusion = db.Column(db.Text)
     exclusion = db.Column(db.Text)
     health_freebie = db.Column(db.Text)
+=======
+    waiting_period = db.Column(db.String(50))
+    policyholder_name = db.Column(db.String(100))
+    policyholder_age = db.Column(db.Integer)
+    policyholder_gender = db.Column(db.String(1))
+    policyholder_address = db.Column(db.String(255))
+    policyholder_pincode = db.Column(db.String(10))
+    plan_type = db.Column(db.String(100))
+    policy_tenure = db.Column(db.Integer)
+    insurer = db.Column(db.String(100))
+    inclusion = db.Column(db.Text)
+    exclusion = db.Column(db.Text)
+    health_freebie = db.Column(db.String(255))
+>>>>>>> 0af5586 (Integration-1 Implemented)
 
 class Garage(db.Model):
     __tablename__ = 'garages'

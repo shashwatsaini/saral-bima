@@ -151,7 +151,10 @@ async def summarize_policy_async(pdf_path: str, model: str, api_key: str, policy
 
 def extract_json_from_response(response_text: str):
     """Extract JSON inside ```json``` fences or inside the first {...} block."""
+<<<<<<< HEAD
     
+=======
+>>>>>>> 0af5586 (Integration-1 Implemented)
     match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", response_text)
     if match:
         json_str = match.group(1)
@@ -169,6 +172,7 @@ def extract_json_from_response(response_text: str):
         json_str = re.sub(r",\s*]", "]", json_str)
         return json.loads(json_str)
 
+<<<<<<< HEAD
 def safe_value(val, expected_type):
     """
     Convert val to expected_type if possible.
@@ -207,6 +211,8 @@ def safe_value(val, expected_type):
     # For string/text fields
     return str(val)
 
+=======
+>>>>>>> 0af5586 (Integration-1 Implemented)
 async def llm_chat_response(model, api_key, user_query, policy_type, summary_data):
     """
     Creates a structured message for the LLM.

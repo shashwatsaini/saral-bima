@@ -28,7 +28,11 @@ def list_garages():
         args = request.args
         if 'garage_city' in args:
             q = q.filter_by(garage_city=args.get('garage_city'))
+<<<<<<< HEAD
         if 'garage_state' in args:
+=======
+        if '' in args:
+>>>>>>> 0af5586 (Integration-1 Implemented)
             q = q.filter_by(garage_state=args.get('garage_state'))
         if 'garage_pincode' in args:
             q = q.filter_by(garage_pincode=args.get('garage_pincode'))
