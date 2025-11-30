@@ -1,2 +1,7 @@
 .venv
 package-lock.json
+.env
+__pycache__/
+*.pyc
+uploads
+venv
