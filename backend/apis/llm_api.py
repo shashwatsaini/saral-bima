@@ -5,7 +5,7 @@ import uuid
 from flask import Blueprint, request, jsonify, current_app
 from werkzeug.utils import secure_filename
 from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
-from ..functions.ai_functions import summarize_policy_async, llm_chat_response
+from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response, safe_value
 from flask_jwt_extended import jwt_required
 from ..rbac import role_required
 
@@ -33,14 +33,28 @@ def chatbot():
             file_path = os.path.join(UPLOAD_FOLDER, filename)
             pdf_file.save(file_path)
 
-            summary_json, tokens = asyncio.run(
-                summarize_policy_async(
-                    pdf_path=file_path,
-                    model="mistral-medium-2505",
-                    api_key=os.getenv("MISTRAL_API_KEY"),
-                    policy_type=policy_type
+            try:
+                summary_json, tokens = asyncio.run(
+                    summarize_policy_async(
+                        pdf_path=file_path,
+                        model="mistral-medium-2505",
+                        api_key=os.getenv("MISTRAL_API_KEY"),
+                        policy_type=policy_type
+                    )
                 )
-            )
+            except:
+                print("[DEBUG] Retrying with smaller model due to token limit...")
+                summary_json, tokens = asyncio.run(
+                    summarize_policy_async(
+                        pdf_path=file_path,
+                        model="mistral-small-2402",
+                        api_key=os.getenv("MISTRAL_API_KEY"),
+                        policy_type=policy_type
+                    )
+                )
+
+            print(f'[DEBUG] Total tokens used for summarization: {tokens}')
+            summary_json = extract_json_from_response(summary_json['raw_output'])
 
             # STORE SUMMARY IN DB
             transaction = Transaction(user_id=user_id, policy_document=file_path)
@@ -61,43 +75,46 @@ def chatbot():
             # Save extracted fields
             if policy_type == "health":
                 h = HealthFetchedData(
-                    granular_data_field_id=granular_id,
-                    policy_start_date=summary_json.get("policy_start_date"),
-                    policy_end_date=summary_json.get("policy_end_date"),
-                    premiumamount=summary_json.get("premiumamount"),
-                    suminsured=summary_json.get("suminsured"),
-                    coverages=json.dumps(summary_json.get("coverages")),
-                    waiting_period=summary_json.get("waiting_period"),
-                    policyholder_name=summary_json.get("policy_holder_name"),
-                    policyholder_age=summary_json.get("policy_holder_age"),
-                    policyholder_gender=summary_json.get("policy_holder_gender"),
-                    plan_type=summary_json.get("plan_type"),
-                    policy_tenure=summary_json.get("policy_tenure"),
-                    insurer=summary_json.get("insurer"),
-                    inclusion=json.dumps(summary_json.get("inclusions")),
-                    exclusion=json.dumps(summary_json.get("exclusions")),
-                    health_freebie=json.dumps(summary_json.get("health_freebie"))
+                   granular_data_field_id=granular_id,
+                    policy_start_date=safe_value(summary_json.get("policy_start_date"), "date"),
+                    policy_end_date=safe_value(summary_json.get("policy_end_date"), "date"),
+                    premiumamount=safe_value(summary_json.get("premiumamount"), "float"),
+                    suminsured=safe_value(summary_json.get("suminsured"), "float"),
+                    coverages=safe_value(summary_json.get("coverages"), "json"),
+                    waiting_period=safe_value(summary_json.get("waiting_period"), "json"),
+                    policyholder_name=safe_value(summary_json.get("policy_holder_name"), "str"),
+                    policyholder_age=safe_value(summary_json.get("policy_holder_age"), "int"),
+                    policyholder_gender=safe_value(summary_json.get("policy_holder_gender"), "str"),
+                    plan_type=safe_value(summary_json.get("plan_type"), "str"),
+                    policy_tenure=safe_value(summary_json.get("policy_tenure"), "int"),
+                    insurer=safe_value(summary_json.get("insurer"), "str"),
+                    inclusion=safe_value(summary_json.get("inclusions"), "json"),
+                    exclusion=safe_value(summary_json.get("exclusions"), "json"),
+                    health_freebie=safe_value(summary_json.get("health_freebie"), "json")
                 )
                 db.session.add(h)
 
             else:
                 m = MotorFetchedData(
                     granular_data_field_id=granular_id,
-                    policy_start_date=summary_json.get("policy_start_date"),
-                    policy_end_date=summary_json.get("policy_end_date"),
-                    premiumamount=summary_json.get("premiumamount"),
-                    idv=summary_json.get("idv"),
-                    coverages=json.dumps(summary_json.get("coverages")),
-                    insurer=summary_json.get("insurer"),
-                    od_premium=summary_json.get("od_premium"),
-                    tp_premium=summary_json.get("tp_premium"),
-                    veh_registration_no=summary_json.get("veh_registration_no"),
-                    mfg_year=summary_json.get("mfg_year"),
-                    veh_make=summary_json.get("veh_make"),
-                    veh_model=summary_json.get("veh_model"),
-                    fuel=summary_json.get("fuel"),
-                    ncb=summary_json.get("ncb"),
-                    package_type=summary_json.get("package_type"),
+                    policy_start_date=safe_value(summary_json.get("policy_start_date"), "date"),
+                    policy_end_date=safe_value(summary_json.get("policy_end_date"), "date"),
+                    premiumamount=safe_value(summary_json.get("premiumamount"), "numeric"),
+                    idv=safe_value(summary_json.get("idv"), "numeric"),
+                    coverages=safe_value(summary_json.get("coverages"), "json"),
+                    insurer=safe_value(summary_json.get("insurer"), "str"),
+                    od_premium=safe_value(summary_json.get("od_premium"), "numeric"),
+                    tp_premium=safe_value(summary_json.get("tp_premium"), "numeric"),
+                    veh_registration_no=safe_value(summary_json.get("veh_registration_no"), "str"),
+                    mfg_year=safe_value(summary_json.get("mfg_year"), "int"),
+                    veh_make=safe_value(summary_json.get("veh_make"), "str"),
+                    veh_model=safe_value(summary_json.get("veh_model"), "str"),
+                    fuel=safe_value(summary_json.get("fuel"), "str"),
+                    ncb=safe_value(summary_json.get("ncb"), "numeric"),
+                    package_type=safe_value(summary_json.get("package_type"), "str"),
+                    policy_holder_name=safe_value(summary_json.get("policy_holder_name"), "str"),
+                    policyholder_address=safe_value(summary_json.get("policyholder_address"), "str"),
+                    policyholder_pincode=safe_value(summary_json.get("policyholder_pincode"), "str"),
                 )
                 db.session.add(m)
 
@@ -126,15 +143,27 @@ def chatbot():
 
             summary_context = to_dict(p)
 
-            llm_reply = asyncio.run(
-                llm_chat_response(
-                    model="mistral-medium-2505",
-                    api_key=os.getenv("MISTRAL_API_KEY"),
-                    user_query=message,
-                    policy_type=fd.product,
-                    summary_data=summary_context
+            try:
+                llm_reply = asyncio.run(
+                    llm_chat_response(
+                        model="mistral-medium-2505",
+                        api_key=os.getenv("MISTRAL_API_KEY"),
+                        user_query=message,
+                        policy_type=fd.product,
+                        summary_data=summary_context
+                    )
                 )
-            )
+            except:
+                print("[DEBUG] Retrying chat with smaller model due to token limit...")
+                llm_reply = asyncio.run(
+                    llm_chat_response(
+                        model="mistral-small-2402",
+                        api_key=os.getenv("MISTRAL_API_KEY"),
+                        user_query=message,
+                        policy_type=fd.product,
+                        summary_data=summary_context
+                    )
+                )
 
             return jsonify({
                 "reply": llm_reply,
