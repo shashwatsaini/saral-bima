@@ -1,9 +1,5 @@
 from flask import Blueprint, request, jsonify, make_response
-<<<<<<< HEAD
-from werkzeug.security import check_password_hash
-=======
 from werkzeug.security import check_password_hash, generate_password_hash
->>>>>>> 0af5586 (Integration-1 Implemented)
 from datetime import datetime, timedelta, timezone
 
 from flask_jwt_extended import (
@@ -11,11 +7,7 @@ from flask_jwt_extended import (
     get_jwt_identity, jwt_required
 )
 
-<<<<<<< HEAD
-from backend.models import db, User, RefreshToken
-=======
 from ..models import db, User, RefreshToken
->>>>>>> 0af5586 (Integration-1 Implemented)
 
 auth_bp = Blueprint("auth_api", __name__)
 
@@ -33,9 +25,6 @@ def store_refresh_jti(jti, user_id, expires_at):
     )
     db.session.add(rt)
     db.session.commit()
-<<<<<<< HEAD
-
-=======
     
 # -----------------------------
 # Sign Up
@@ -86,7 +75,6 @@ def register():
             "preferred_language": user.preferred_language
         }
     }), 201
->>>>>>> 0af5586 (Integration-1 Implemented)
 
 # -----------------------------
 # Login

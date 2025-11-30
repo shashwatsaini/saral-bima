@@ -2,13 +2,6 @@ import os
 import asyncio
 import json
 import uuid
-<<<<<<< HEAD
-from flask import Blueprint, request, jsonify, current_app
-from werkzeug.utils import secure_filename
-from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
-from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response, safe_value
-from flask_jwt_extended import jwt_required
-=======
 from datetime import datetime, date
 import decimal
 import re
@@ -17,7 +10,6 @@ from werkzeug.utils import secure_filename
 from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
 from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
->>>>>>> 0af5586 (Integration-1 Implemented)
 from ..rbac import role_required
 
 llm_bp = Blueprint('llm_bp', __name__)
@@ -27,12 +19,6 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 #need to add RBAC here to diff between existing/new user & agent
 @llm_bp.route("/chatbot", methods=["POST"])
-<<<<<<< HEAD
-@jwt_required()
-@role_required(["customer", "admin", "user"])
-def chatbot():
-    try:
-=======
 # @jwt_required()
 @role_required(["customer", "admin", "user"])
 def chatbot():
@@ -40,7 +26,6 @@ def chatbot():
         # print("JWT identity:", get_jwt_identity())
         # print("JWT claims:", get_jwt())
 
->>>>>>> 0af5586 (Integration-1 Implemented)
         user_id = request.form.get("user_id")
         message = request.form.get("message")     # text message from user
         policy_type = request.form.get("policy_type")  # health/motor if uploading
@@ -74,13 +59,6 @@ def chatbot():
                     )
                 )
 
-<<<<<<< HEAD
-            print(f'[DEBUG] Total tokens used for summarization: {tokens}')
-            summary_json = extract_json_from_response(summary_json['raw_output'])
-
-            # STORE SUMMARY IN DB
-            transaction = Transaction(user_id=user_id, policy_document=file_path)
-=======
             # summary_json, tokens = asyncio.run(
             #     summarize_policy_async(
             #         pdf_path=file_path,
@@ -107,21 +85,16 @@ def chatbot():
                 policy_document=file_path,
                 transaction_date=datetime.utcnow()
             )
->>>>>>> 0af5586 (Integration-1 Implemented)
             db.session.add(transaction)
             db.session.commit()
 
             granular_id = uuid.uuid4().int >> 96
-<<<<<<< HEAD
-            policy_number = summary_json.get("policy_number", str(uuid.uuid4()))
-=======
             # prefer explicit policy_number from parsed summary, otherwise generate one
             policy_number = None
             if isinstance(summary_json, dict):
                 policy_number = summary_json.get("policy_number")
             if not policy_number:
                 policy_number = str(uuid.uuid4())
->>>>>>> 0af5586 (Integration-1 Implemented)
 
             fd = FetchedDetails(
                 policy_number = policy_number,
@@ -134,24 +107,6 @@ def chatbot():
             # Save extracted fields
             if policy_type == "health":
                 h = HealthFetchedData(
-<<<<<<< HEAD
-                   granular_data_field_id=granular_id,
-                    policy_start_date=safe_value(summary_json.get("policy_start_date"), "date"),
-                    policy_end_date=safe_value(summary_json.get("policy_end_date"), "date"),
-                    premiumamount=safe_value(summary_json.get("premiumamount"), "float"),
-                    suminsured=safe_value(summary_json.get("suminsured"), "float"),
-                    coverages=safe_value(summary_json.get("coverages"), "json"),
-                    waiting_period=safe_value(summary_json.get("waiting_period"), "json"),
-                    policyholder_name=safe_value(summary_json.get("policy_holder_name"), "str"),
-                    policyholder_age=safe_value(summary_json.get("policy_holder_age"), "int"),
-                    policyholder_gender=safe_value(summary_json.get("policy_holder_gender"), "str"),
-                    plan_type=safe_value(summary_json.get("plan_type"), "str"),
-                    policy_tenure=safe_value(summary_json.get("policy_tenure"), "int"),
-                    insurer=safe_value(summary_json.get("insurer"), "str"),
-                    inclusion=safe_value(summary_json.get("inclusions"), "json"),
-                    exclusion=safe_value(summary_json.get("exclusions"), "json"),
-                    health_freebie=safe_value(summary_json.get("health_freebie"), "json")
-=======
                     granular_data_field_id=granular_id,
                     policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                     policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
@@ -170,33 +125,12 @@ def chatbot():
                     inclusion=ensure_json_list_field(summary_json.get("inclusions") or summary_json.get("inclusion")),
                     exclusion=ensure_json_list_field(summary_json.get("exclusions") or summary_json.get("exclusion")),
                     health_freebie=ensure_json_list_field(summary_json.get("health_freebie"))
->>>>>>> 0af5586 (Integration-1 Implemented)
                 )
                 db.session.add(h)
 
             else:
                 m = MotorFetchedData(
                     granular_data_field_id=granular_id,
-<<<<<<< HEAD
-                    policy_start_date=safe_value(summary_json.get("policy_start_date"), "date"),
-                    policy_end_date=safe_value(summary_json.get("policy_end_date"), "date"),
-                    premiumamount=safe_value(summary_json.get("premiumamount"), "numeric"),
-                    idv=safe_value(summary_json.get("idv"), "numeric"),
-                    coverages=safe_value(summary_json.get("coverages"), "json"),
-                    insurer=safe_value(summary_json.get("insurer"), "str"),
-                    od_premium=safe_value(summary_json.get("od_premium"), "numeric"),
-                    tp_premium=safe_value(summary_json.get("tp_premium"), "numeric"),
-                    veh_registration_no=safe_value(summary_json.get("veh_registration_no"), "str"),
-                    mfg_year=safe_value(summary_json.get("mfg_year"), "int"),
-                    veh_make=safe_value(summary_json.get("veh_make"), "str"),
-                    veh_model=safe_value(summary_json.get("veh_model"), "str"),
-                    fuel=safe_value(summary_json.get("fuel"), "str"),
-                    ncb=safe_value(summary_json.get("ncb"), "numeric"),
-                    package_type=safe_value(summary_json.get("package_type"), "str"),
-                    policy_holder_name=safe_value(summary_json.get("policy_holder_name"), "str"),
-                    policyholder_address=safe_value(summary_json.get("policyholder_address"), "str"),
-                    policyholder_pincode=safe_value(summary_json.get("policyholder_pincode"), "str"),
-=======
                     policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                     policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
                     premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
@@ -212,7 +146,6 @@ def chatbot():
                     fuel=(summary_json.get("fuel") or None),
                     ncb=parse_decimal_safe(summary_json.get("ncb")),
                     package_type=(summary_json.get("package_type") or None),
->>>>>>> 0af5586 (Integration-1 Implemented)
                 )
                 db.session.add(m)
 
@@ -241,8 +174,6 @@ def chatbot():
 
             summary_context = to_dict(p)
 
-<<<<<<< HEAD
-=======
             # llm_reply = asyncio.run(
             #     llm_chat_response(
             #         model="mistral-medium-2505",
@@ -254,34 +185,21 @@ def chatbot():
             # )
 
 
->>>>>>> 0af5586 (Integration-1 Implemented)
             try:
                 llm_reply = asyncio.run(
                     llm_chat_response(
                         model="mistral-medium-2505",
-<<<<<<< HEAD
-                        api_key=os.getenv("MISTRAL_API_KEY"),
-=======
                         api_key=os.getenv("MISTRAL_API_KEY1"),
->>>>>>> 0af5586 (Integration-1 Implemented)
                         user_query=message,
                         policy_type=fd.product,
                         summary_data=summary_context
                     )
                 )
             except:
-<<<<<<< HEAD
-                print("[DEBUG] Retrying chat with smaller model due to token limit...")
-                llm_reply = asyncio.run(
-                    llm_chat_response(
-                        model="mistral-small-2402",
-                        api_key=os.getenv("MISTRAL_API_KEY"),
-=======
                 llm_reply = asyncio.run(
                     llm_chat_response(
                         model="mistral-small-2402",
                         api_key=os.getenv("MISTRAL_API_KEY1"),
->>>>>>> 0af5586 (Integration-1 Implemented)
                         user_query=message,
                         policy_type=fd.product,
                         summary_data=summary_context
@@ -291,12 +209,8 @@ def chatbot():
             return jsonify({
                 "reply": llm_reply,
                 "policy_number": policy_number
-<<<<<<< HEAD
-            }), 200
-=======
             # }), 200
             }, 200)
->>>>>>> 0af5586 (Integration-1 Implemented)
 
         return jsonify({"error": "No input provided"}), 400
     except Exception as e:
@@ -305,9 +219,6 @@ def chatbot():
         except Exception:
             pass
         current_app.logger.exception("Error in chatbot endpoint")
-<<<<<<< HEAD
-        return jsonify({"error": "Server error", "details": str(e)}), 500
-=======
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 # -------------------------
@@ -416,4 +327,3 @@ def ensure_json_list_field(v):
             if parts:
                 return json.dumps(parts)
     return json.dumps([s])  # wrap single value
->>>>>>> 0af5586 (Integration-1 Implemented)

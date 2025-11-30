@@ -11,28 +11,6 @@ from celery.schedules import crontab
 from flask_jwt_extended import JWTManager
 from .jwt_integration import init_jwt
 from .apis.auth_api import auth_bp
-<<<<<<< HEAD
-
-def create_app():
-    # Load environment variables from .env file
-    load_dotenv()
-
-    app = Flask(__name__)
-
-    env = os.getenv('FLASK_ENV', 'local')
-
-    app.config.from_object('backend.config.DevelopmentConfig' if env == 'local' else 'backend.config.ProductionConfig')
-    register_blueprint(app)
-
-    jwt = JWTManager(app)
-    init_jwt(jwt)
-
-    db.init_app(app)
-    migrate = Migrate(app, db, directory='backend/migrations')
-
-    return app
-
-=======
 from flask_cors import CORS
 
 # def create_app():
@@ -86,7 +64,6 @@ def create_app():
     return app
 
 
->>>>>>> 0af5586 (Integration-1 Implemented)
 app = create_app()
 celery = celery_init_app(app)
 
@@ -98,8 +75,6 @@ def setup_periodic_tasks(sender, **kwargs):
         name='send renewal reminders'
     )
 
-<<<<<<< HEAD
-=======
 # New: create_db helper that prefers migrations, falls back to create_all()
 import importlib
 import os
@@ -138,7 +113,6 @@ def _create_db_cmd(no_migrate):
     """Usage: flask create-db [--no-migrate]"""
     create_db(use_migrations=not no_migrate)
 
->>>>>>> 0af5586 (Integration-1 Implemented)
 if (__name__ == '__main__'):
     app.run(debug=True)
 

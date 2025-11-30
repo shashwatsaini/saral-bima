@@ -150,11 +150,7 @@ async def summarize_policy_async(pdf_path: str, model: str, api_key: str, policy
 
 
 def extract_json_from_response(response_text: str):
-    """Extract JSON inside ```json``` fences or inside the first {...} block."""
-<<<<<<< HEAD
-    
-=======
->>>>>>> 0af5586 (Integration-1 Implemented)
+    """Extract JSON inside ```json``` fences or inside the first {...} block.""" 
     match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", response_text)
     if match:
         json_str = match.group(1)
@@ -172,47 +168,44 @@ def extract_json_from_response(response_text: str):
         json_str = re.sub(r",\s*]", "]", json_str)
         return json.loads(json_str)
 
-<<<<<<< HEAD
-def safe_value(val, expected_type):
-    """
-    Convert val to expected_type if possible.
-    Return None if conversion fails or val is invalid for the type.
-    """
-    from datetime import datetime
-    import json
+# def safe_value(val, expected_type):
+#     """
+#     Convert val to expected_type if possible.
+#     Return None if conversion fails or val is invalid for the type.
+#     """
+#     from datetime import datetime
+#     import json
 
-    if val is None:
-        return None
+#     if val is None:
+#         return None
 
-    if expected_type == "date":
-        try:
-            return datetime.strptime(val, "%Y-%m-%d").date()
-        except Exception:
-            return None
+#     if expected_type == "date":
+#         try:
+#             return datetime.strptime(val, "%Y-%m-%d").date()
+#         except Exception:
+#             return None
 
-    if expected_type == "float" or expected_type == "numeric":
-        try:
-            return float(val)
-        except Exception:
-            return None
+#     if expected_type == "float" or expected_type == "numeric":
+#         try:
+#             return float(val)
+#         except Exception:
+#             return None
 
-    if expected_type == "int":
-        try:
-            return int(val)
-        except Exception:
-            return None
+#     if expected_type == "int":
+#         try:
+#             return int(val)
+#         except Exception:
+#             return None
 
-    if expected_type == "json":
-        try:
-            return json.dumps(val)
-        except Exception:
-            return None
+#     if expected_type == "json":
+#         try:
+#             return json.dumps(val)
+#         except Exception:
+#             return None
 
-    # For string/text fields
-    return str(val)
+#     # For string/text fields
+#     return str(val)
 
-=======
->>>>>>> 0af5586 (Integration-1 Implemented)
 async def llm_chat_response(model, api_key, user_query, policy_type, summary_data):
     """
     Creates a structured message for the LLM.

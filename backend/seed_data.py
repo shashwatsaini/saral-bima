@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 from .models import db, User
-=======
-from models import db, User
->>>>>>> 0af5586 (Integration-1 Implemented)
 from werkzeug.security import generate_password_hash
 
 def seed_roles():
