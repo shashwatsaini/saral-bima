@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 uploads
 venv
+instance
+backend/instance
+backend/instance1
