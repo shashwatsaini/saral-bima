@@ -139,14 +139,15 @@ export const PolicyDetailMotorDashboard = () => {
       const tokenPresent = !!localStorage.getItem("access_token");
 
       return (
-        <div className="mt-5 bg-gray-50 rounded-lg p-3 mb-3">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-col h-full bg-white rounded-lg shadow-inner">
+          <div className="flex items-center gap-2 px-3 py-2 border-b">
             <Bot className="h-5 w-5 text-indigo-600" />
-            <span className="text-gray-700 font-medium text-sm">Chat with AI Assistant</span>
+            <div className="text-gray-700 font-medium text-sm">Chat with AI Assistant</div>
+            <div className="ml-auto text-xs text-gray-400">{loading ? "Thinking..." : ""}</div>
           </div>
 
-          <div ref={listRef} className="bg-white rounded-lg p-3 max-h-48 overflow-y-auto mb-2 space-y-2 text-sm">
-            {messages.length === 0 && <div className="text-gray-500">Ask about your motor policy — e.g. "What is my IDV?"</div>}
+          <div ref={listRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 text-sm bg-gray-50">
+            {messages.length === 0 && <div className="text-gray-500">Ask about your motor policy — e.g. "What is IDV?"</div>}
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] p-2 rounded ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-gray-800 border border-gray-200"}`}>
@@ -156,11 +157,9 @@ export const PolicyDetailMotorDashboard = () => {
             ))}
           </div>
 
-          {authError && <div className="text-sm text-red-600 mb-2">{authError}</div>}
-
-          <div className="relative">
-            <input value={input} onChange={(e)=>setInput(e.target.value)} onKeyDown={onKeyDown} placeholder={tokenPresent ? "Type your query..." : "Login required to ask questions"} className="w-full rounded-lg border-gray-300 py-1.5 px-3 pr-8 text-sm focus:ring-indigo-500 focus:border-indigo-500" disabled={!tokenPresent} />
-            <button onClick={sendMessage} className="absolute inset-y-0 right-0 flex items-center pr-2 text-gray-400 hover:text-indigo-600" disabled={!tokenPresent}>
+          <div className="px-3 py-2 border-t flex items-center gap-2">
+            <input value={input} onChange={(e)=>setInput(e.target.value)} onKeyDown={onKeyDown} placeholder={tokenPresent ? "Type your question..." : "Login required"} className="flex-1 rounded-md border px-3 py-2 text-sm" disabled={!tokenPresent || loading} />
+            <button onClick={sendMessage} disabled={!tokenPresent || loading} className="ml-1 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-sm">
               <Send className="h-4 w-4" />
             </button>
           </div>
@@ -175,162 +174,131 @@ export const PolicyDetailMotorDashboard = () => {
         <WhatWeOffer />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-        <div className="flex flex-col gap-6 sm:gap-8">
-          <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
+      {/* fixed consistent grid height for balanced columns */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch h-[72vh]">
+
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
             <h3 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
               <Car className="h-6 w-6 text-indigo-600" />
               Motor Policy
             </h3>
-            <div className="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-4">
-              <p><strong>Policy Start Date:</strong> {policy?.PolicyStartDate}</p>
-              <p><strong>Policy End Date:</strong> {policy?.PolicyEndDate}</p>
-              <p><strong>Premium Amount:</strong> {policy?.PremiumAmount}</p>
-              <p><strong>IDV:</strong> {policy?.IDV}</p>
-              <p><strong>Insurer:</strong> {policy?.Insurer}</p>
-              <p><strong>Coverages:</strong> {(policy?.Coverages || []).join(", ")}</p>
-              <p><strong>OD Premium:</strong> {policy?.OD_Premium}</p>
-              <p><strong>TP Premium:</strong> {policy?.TP_Premium}</p>
-              <p><strong>Vehicle Reg No:</strong> {policy?.VehRegistrationNo}</p>
-              <p><strong>Mfg Year:</strong> {policy?.MfgYear}</p>
-              <p><strong>Vehicle Make:</strong> {policy?.VehMake}</p>
-              <p><strong>Vehicle Model:</strong> {policy?.VehModel}</p>
-              <p><strong>Fuel Type:</strong> {policy?.Fuel}</p>
-              <p><strong>NCB:</strong> {policy?.NCB}</p>
-              <p><strong>Package Type:</strong> {policy?.PackageType}</p>
-              <p><strong>Policy Holder Name:</strong> {policy?.PolicyHolderName}</p>
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-4">
+                <p><strong>Policy Start Date:</strong> {policy?.PolicyStartDate}</p>
+                <p><strong>Policy End Date:</strong> {policy?.PolicyEndDate}</p>
+                <p><strong>Premium Amount:</strong> {policy?.PremiumAmount}</p>
+                <p><strong>IDV:</strong> {policy?.IDV}</p>
+                <p><strong>Insurer:</strong> {policy?.Insurer}</p>
+                <p><strong>Coverages:</strong> {(policy?.Coverages || []).join(", ")}</p>
+                <p><strong>OD Premium:</strong> {policy?.OD_Premium}</p>
+                <p><strong>TP Premium:</strong> {policy?.TP_Premium}</p>
+                <p><strong>Vehicle Reg No:</strong> {policy?.VehRegistrationNo}</p>
+                <p><strong>Mfg Year:</strong> {policy?.MfgYear}</p>
+                <p><strong>Vehicle Make:</strong> {policy?.VehMake}</p>
+                <p><strong>Vehicle Model:</strong> {policy?.VehModel}</p>
+                <p><strong>Fuel Type:</strong> {policy?.Fuel}</p>
+                <p><strong>NCB:</strong> {policy?.NCB}</p>
+                <p><strong>Package Type:</strong> {policy?.PackageType}</p>
+                <p><strong>Policy Holder Name:</strong> {policy?.PolicyHolderName}</p>
+              </div>
+
+              <h4 className="text-md font-semibold text-gray-700 mt-4">Inclusions</h4>
+              <ul className="list-disc list-inside text-gray-600 text-sm mb-3">
+                <li>Own Damage (OD) coverage for accidents</li>
+                <li>Third Party liability cover</li>
+                <li>Personal accident cover for owner-driver</li>
+              </ul>
+
+              <h4 className="text-md font-semibold text-gray-700">Exclusions</h4>
+              <ul className="list-disc list-inside text-gray-600 text-sm">
+                <li>Driving without valid license</li>
+                <li>Mechanical/electrical breakdowns</li>
+                <li>Consequential losses or wear & tear</li>
+              </ul>
             </div>
-
-            <h4 className="text-md font-semibold text-gray-700 mt-4">Inclusions</h4>
-            <ul className="list-disc list-inside text-gray-600 text-sm mb-3">
-              <li>Own Damage (OD) coverage for accidents</li>
-              <li>Third Party liability cover</li>
-              <li>Personal accident cover for owner-driver</li>
-            </ul>
-
-            <h4 className="text-md font-semibold text-gray-700">Exclusions</h4>
-            <ul className="list-disc list-inside text-gray-600 text-sm">
-              <li>Driving without valid license</li>
-              <li>Mechanical/electrical breakdowns</li>
-              <li>Consequential losses or wear & tear</li>
-            </ul>
-          </div>
-
-          <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">
-              Pros of Current Motor Policy
-            </h3>
-            <p className="text-gray-600 text-sm leading-relaxed mb-4">
-              XYZ Insurer offers roadside assistance and zero-depreciation cover in base plan.
-              However, premium is slightly higher and claim turnaround time is longer compared to Saral Bima.
-            </p>
-            <p className="text-gray-500 text-xs italic">
-              What are you missing out on? Ride smarter with Saral Bima Motor Protect Plan —
-              where coverage meets affordability.
-            </p>
           </div>
         </div>
 
-        <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl shadow-purple-100 rounded-2xl p-6 flex flex-col justify-between">
-          <div>
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
             <h3 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
               <ShieldCheck className="h-6 w-6 text-indigo-600" />
               Recommended for You
             </h3>
+            <div className="flex-1 overflow-y-auto">
+              <div className="space-y-6">
 
-            <div className="space-y-6">
-
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <Car className="text-indigo-600 h-6 w-6" />
-                  <h4 className="font-semibold text-gray-800 text-lg">
-                    Saral Drive Protect - Motor Insurance
-                  </h4>
+                <div>
+                  <div className="flex items-center gap-3 mb-2">
+                    <Car className="text-indigo-600 h-6 w-6" />
+                    <h4 className="font-semibold text-gray-800 text-lg">
+                      Saral Drive Protect - Motor Insurance
+                    </h4>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                    Drive worry-free with zero-depreciation protection, roadside
+                    assistance, and 100% cashless repairs at our partner garages.
+                    Renew instantly and earn loyalty points for safe driving.
+                  </p>
+                  <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
+                    <li>Instant claim settlement within 24 hours</li>
+                    <li>Coverage for natural & man-made disasters</li>
+                    <li>24x7 breakdown assistance anywhere in India</li>
+                    <li>Up to 20% renewal discounts for claim-free years</li>
+                  </ul>
+                  <div className="flex justify-between items-center mt-3">
+                    <span className="text-indigo-700 font-semibold text-base">
+                      Starting at ₹299/month
+                    </span>
+                    <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                      Explore Plans →
+                    </button>
+                  </div>
                 </div>
-                <p className="text-sm text-gray-600 leading-relaxed mb-3">
-                  Drive worry-free with zero-depreciation protection, roadside
-                  assistance, and 100% cashless repairs at our partner garages.
-                  Renew instantly and earn loyalty points for safe driving.
-                </p>
-                <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
-                  <li>Instant claim settlement within 24 hours</li>
-                  <li>Coverage for natural & man-made disasters</li>
-                  <li>24x7 breakdown assistance anywhere in India</li>
-                  <li>Up to 20% renewal discounts for claim-free years</li>
-                </ul>
-                <div className="flex justify-between items-center mt-3">
-                  <span className="text-indigo-700 font-semibold text-base">
-                    Starting at ₹299/month
-                  </span>
-                  <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
-                    Explore Plans →
-                  </button>
-                </div>
-              </div>
 
-              <hr className="my-6" />
+                <hr className="my-6" />
 
-              <div className="mb-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <HeartPulse className="text-indigo-600 h-6 w-6" />
-                  <h4 className="font-semibold text-gray-800 text-lg">
-                    Saral Health Shield — Comprehensive Care
-                  </h4>
-                </div>
-                <p className="text-sm text-gray-600 leading-relaxed mb-3">
-                  Protect yourself and your loved ones with all-around coverage
-                  up to <strong>₹25 Lakhs</strong>. Get free annual check-ups,
-                  wellness rewards, and cashless hospitalization in
-                  <strong> 12,000+ network hospitals</strong> across India.
-                </p>
-                <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
-                  <li>Zero waiting for accidental claims</li>
-                  <li>Coverage for pre-existing diseases after 12 months</li>
-                  <li>AYUSH and daycare procedures included</li>
-                  <li>Tax savings under Section 80D</li>
-                </ul>
-                <div className="flex justify-between items-center mt-3">
-                  <span className="text-indigo-700 font-semibold text-base">
-                    Starting at ₹499/month
-                  </span>
-                  <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
-                    Explore Plans →
-                  </button>
+                <div className="mb-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <HeartPulse className="text-indigo-600 h-6 w-6" />
+                    <h4 className="font-semibold text-gray-800 text-lg">
+                      Saral Health Shield — Comprehensive Care
+                    </h4>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                    Protect yourself and your loved ones with all-around coverage
+                    up to <strong>₹25 Lakhs</strong>. Get free annual check-ups,
+                    wellness rewards, and cashless hospitalization in
+                    <strong> 12,000+ network hospitals</strong> across India.
+                  </p>
+                  <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
+                    <li>Zero waiting for accidental claims</li>
+                    <li>Coverage for pre-existing diseases after 12 months</li>
+                    <li>AYUSH and daycare procedures included</li>
+                    <li>Tax savings under Section 80D</li>
+                  </ul>
+                  <div className="flex justify-between items-center mt-3">
+                    <span className="text-indigo-700 font-semibold text-base">
+                      Starting at ₹499/month
+                    </span>
+                    <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                      Explore Plans →
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="border-t border-gray-200 pt-4 mt-6">
-            <p className="text-gray-500 text-sm">
-              Need expert advice? Our support team will guide you through best add-ons and renewals tailored to your vehicle.
-            </p>
           </div>
         </div>
 
-        <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6 flex flex-col justify-between">
-          <div className="flex-1 flex flex-col">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Help & Support</h3>
-            <div className="flex-1 flex flex-col justify-end">
-              <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Bot className="h-5 w-5 text-indigo-600" />
-                  <span className="text-gray-700 font-medium">Chat with AI Assistant</span>
-                </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Type your query..."
-                    className="w-full rounded-lg border-gray-300 py-2 px-4 pr-10 focus:ring-indigo-500 focus:border-indigo-500"
-                  />
-                  <button className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-indigo-600">
-                    <Send className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            {/* ChatAssistant at top so header + history are visible */}
+            <div className="flex-1 overflow-hidden">
+              <ChatAssistant />
             </div>
           </div>
-
         </div>
       </div>
     </UserLayout>

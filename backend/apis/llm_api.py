@@ -96,6 +96,18 @@ def chatbot():
             if not policy_number:
                 policy_number = str(uuid.uuid4())
 
+            # If motor and vehicle reg is present, try to reuse existing motor record
+            existing_motor = None
+            if policy_type == "motor":
+                veh_reg = (summary_json.get("veh_registration_no") or summary_json.get("veh_reg_no") or None)
+                if veh_reg:
+                    # normalize simple whitespace/case before lookup
+                    norm_reg = str(veh_reg).strip()
+                    existing_motor = MotorFetchedData.query.filter_by(veh_registration_no=norm_reg).first()
+                    if existing_motor:
+                        # reuse existing granular id to avoid unique constraint on veh_registration_no
+                        granular_id = existing_motor.granular_data_field_id
+
             fd = FetchedDetails(
                 policy_number = policy_number,
                 transaction_id = transaction.transaction_id,
@@ -129,25 +141,46 @@ def chatbot():
                 db.session.add(h)
 
             else:
-                m = MotorFetchedData(
-                    granular_data_field_id=granular_id,
-                    policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
-                    policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
-                    premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
-                    idv=parse_decimal_safe(summary_json.get("idv")),
-                    coverages=ensure_json_list_field(summary_json.get("coverages")),
-                    insurer=(summary_json.get("insurer") or None),
-                    od_premium=parse_decimal_safe(summary_json.get("od_premium")),
-                    tp_premium=parse_decimal_safe(summary_json.get("tp_premium")),
-                    veh_registration_no=(summary_json.get("veh_registration_no") or None),
-                    mfg_year=parse_int_safe(summary_json.get("mfg_year")),
-                    veh_make=(summary_json.get("veh_make") or None),
-                    veh_model=(summary_json.get("veh_model") or None),
-                    fuel=(summary_json.get("fuel") or None),
-                    ncb=parse_decimal_safe(summary_json.get("ncb")),
-                    package_type=(summary_json.get("package_type") or None),
-                )
-                db.session.add(m)
+                # If we found an existing motor record earlier, update it; otherwise create new
+                veh_reg_val = (summary_json.get("veh_registration_no") or summary_json.get("veh_reg_no") or None)
+                if existing_motor:
+                    # update fields on existing record
+                    existing_motor.policy_start_date = parse_date_safe(summary_json.get("policy_start_date"))
+                    existing_motor.policy_end_date = parse_date_safe(summary_json.get("policy_end_date"))
+                    existing_motor.premiumamount = parse_decimal_safe(summary_json.get("premiumamount"))
+                    existing_motor.idv = parse_decimal_safe(summary_json.get("idv"))
+                    existing_motor.coverages = ensure_json_list_field(summary_json.get("coverages"))
+                    existing_motor.insurer = (summary_json.get("insurer") or existing_motor.insurer)
+                    existing_motor.od_premium = parse_decimal_safe(summary_json.get("od_premium"))
+                    existing_motor.tp_premium = parse_decimal_safe(summary_json.get("tp_premium"))
+                    existing_motor.veh_registration_no = (veh_reg_val or existing_motor.veh_registration_no)
+                    existing_motor.mfg_year = parse_int_safe(summary_json.get("mfg_year")) or existing_motor.mfg_year
+                    existing_motor.veh_make = (summary_json.get("veh_make") or existing_motor.veh_make)
+                    existing_motor.veh_model = (summary_json.get("veh_model") or existing_motor.veh_model)
+                    existing_motor.fuel = (summary_json.get("fuel") or existing_motor.fuel)
+                    existing_motor.ncb = parse_decimal_safe(summary_json.get("ncb")) or existing_motor.ncb
+                    existing_motor.package_type = (summary_json.get("package_type") or existing_motor.package_type)
+                    db.session.add(existing_motor)
+                else:
+                    m = MotorFetchedData(
+                        granular_data_field_id=granular_id,
+                        policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
+                        policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
+                        premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
+                        idv=parse_decimal_safe(summary_json.get("idv")),
+                        coverages=ensure_json_list_field(summary_json.get("coverages")),
+                        insurer=(summary_json.get("insurer") or None),
+                        od_premium=parse_decimal_safe(summary_json.get("od_premium")),
+                        tp_premium=parse_decimal_safe(summary_json.get("tp_premium")),
+                        veh_registration_no=(veh_reg_val or None),
+                        mfg_year=parse_int_safe(summary_json.get("mfg_year")),
+                        veh_make=(summary_json.get("veh_make") or None),
+                        veh_model=(summary_json.get("veh_model") or None),
+                        fuel=(summary_json.get("fuel") or None),
+                        ncb=parse_decimal_safe(summary_json.get("ncb")),
+                        package_type=(summary_json.get("package_type") or None),
+                    )
+                    db.session.add(m)
 
             db.session.commit()
 
@@ -172,18 +205,39 @@ def chatbot():
             def to_dict(obj):
                 return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
-            summary_context = to_dict(p)
+            # convert SQLAlchemy model row to dict
+            raw_summary = to_dict(p)
 
-            # llm_reply = asyncio.run(
-            #     llm_chat_response(
-            #         model="mistral-medium-2505",
-            #         api_key=os.getenv("MISTRAL_API_KEY1"),
-            #         user_query=message,
-            #         policy_type=fd.product,
-            #         summary_data=summary_context
-            #     )
-            # )
+            # Make values JSON serializable (Decimal -> float, date/datetime -> isoformat)
+            def make_json_serializable(v):
+                if v is None:
+                    return None
+                if isinstance(v, (str, bool, int)):
+                    return v
+                if isinstance(v, decimal.Decimal):
+                    try:
+                        # prefer int when possible
+                        if v == v.to_integral_value():
+                            return int(v)
+                    except Exception:
+                        pass
+                    try:
+                        return float(v)
+                    except Exception:
+                        return str(v)
+                if isinstance(v, (datetime, date)):
+                    return v.isoformat()
+                if isinstance(v, dict):
+                    return {k: make_json_serializable(val) for k, val in v.items()}
+                if isinstance(v, (list, tuple, set)):
+                    return [make_json_serializable(x) for x in v]
+                # fallback
+                try:
+                    return str(v)
+                except Exception:
+                    return None
 
+            summary_context = {k: make_json_serializable(v) for k, v in raw_summary.items()}
 
             try:
                 llm_reply = asyncio.run(
@@ -209,8 +263,8 @@ def chatbot():
             return jsonify({
                 "reply": llm_reply,
                 "policy_number": policy_number
-            # }), 200
-            }, 200)
+            }), 200
+            # }, 200)
 
         return jsonify({"error": "No input provided"}), 400
     except Exception as e:

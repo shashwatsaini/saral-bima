@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { UserLayout } from '../../layout/UserLayout';
-import { CarFront, Building2, Send, Bot } from 'lucide-react'; // added Bot
+import { CarFront, Car, Building2, Send, Bot, ShieldCheck, HeartPulse } from 'lucide-react';
 import { MotorPolicyDetailsCard } from '../../components/MotorPolicyDetailsCard';
 
 export const MotorPolicyDashboard = () => {
@@ -90,7 +90,7 @@ export const MotorPolicyDashboard = () => {
 
   const ChatAssistant = ({ policyNumberProp }) => {
     const [resolvedPolicyNumber, setResolvedPolicyNumber] = useState(policyNumberProp || localStorage.getItem("latest_policy_number") || "");
-    const storageKey = `chat_history_${policyNumber}`;
+    const storageKey = `chat_history_${resolvedPolicyNumber || "latest"}`; // use resolvedPolicyNumber, not undefined var
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -98,13 +98,15 @@ export const MotorPolicyDashboard = () => {
     const listRef = useRef(null);
 
     useEffect(() => {
-      const key = `chat_history_${resolvedPolicyNumber || "latest"}`;
-      try { const raw = localStorage.getItem(key); if (raw) setMessages(JSON.parse(raw)); } catch (e) {}
-    }, [resolvedPolicyNumber]);
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) setMessages(JSON.parse(raw));
+      } catch (e) {}
+    }, [storageKey]);
 
     useEffect(() => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; }, [messages]);
 
-    const persist = (next) => { const key = `chat_history_${resolvedPolicyNumber || "latest"}`; try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) {} };
+    const persist = (next) => { try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {} };
 
     const ensurePolicyNumber = async () => {
       if (resolvedPolicyNumber) return resolvedPolicyNumber;
@@ -172,7 +174,7 @@ export const MotorPolicyDashboard = () => {
     const tokenPresent = !!localStorage.getItem("access_token");
 
     return (
-      <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-4 flex flex-col h-[380px]">
+      <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-4 flex flex-col h-full">
         <div className="flex items-center gap-2 mb-3">
           <Bot className="h-5 w-5 text-indigo-600" />
           <span className="text-gray-700 font-medium text-sm">Chat with AI Assistant</span>
@@ -205,135 +207,145 @@ export const MotorPolicyDashboard = () => {
     <UserLayout>
       <div className="mt-10">
         <h1 className="text-3xl font-bold text-indigo-700 mb-8">
-          Hello {userFirstName}
+          Hello User
         </h1>
-        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-6 sm:gap-8">
-          <div className="flex flex-col gap-6 sm:gap-8">
-            {policy ? (
-              <MotorPolicyDetailsCard policy={{
-                PolicyHolderName: policy.PolicyHolderName || "—",
-                PolicyHolderAddress: policy.PolicyHolderAddress || "—",
-                VehRegistrationNo: policy.VehRegistrationNo || "—",
-                VehMake: policy.VehMake || "—",
-                VehModel: policy.VehModel || "—",
-                MfgYear: policy.MfgYear || "—",
-                Fuel: policy.Fuel || "—",
-                IDV: Number(policy.IDV) || 0,
-                NCB: policy.NCB || "",
-                PackageType: policy.PackageType || "",
-                PolicyStartDate: policy.PolicyStartDate || "",
-                PolicyEndDate: policy.PolicyEndDate || "",
-                PremiumAmount: policy.PremiumAmount || 0,
-                OD_Premium: policy.OD_Premium || 0,
-                TP_Premium: policy.TP_Premium || 0,
-                Insurer: policy.Insurer || "",
-                Coverages: policy.Coverages || []
-              }} />
-            ) : (
-              <MotorPolicyDetailsCard policy={{
-                PolicyHolderName: "Rohit Sharma",
-                PolicyHolderAddress: "23, Andheri, Mumbai",
-                PolicyHolderPincode: "560001",
-                VehRegistrationNo: "KA-05-AB-9876",
-                VehMake: "Hyundai",
-                VehModel: "Creta SX",
-                MfgYear: 2021,
-                Fuel: "Petrol",
-                IDV: 1250000,
-                NCB: "20%",
-                PackageType: "Comprehensive",
-                PolicyStartDate: "10 Mar 2024",
-                PolicyEndDate: "09 Mar 2025",
-                PremiumAmount: 17450,
-                OD_Premium: 9000,
-                TP_Premium: 8450,
-                Insurer: "Saral Bima Motor Insurance",
-                Coverages: ["Own Damage Cover","Third Party Liability","Personal Accident Cover (Driver)","Accessories Cover"]
-              }} />
-            )}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-6 sm:gap-8 items-stretch h-[72vh]">
 
-            <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
-              <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                Claim Registration Process
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                In case of an accident or damage, inform your insurer immediately.
-                Provide your policy number, vehicle registration, and damage details.
-                Upload photos and FIR (if applicable). The surveyor will inspect the
-                vehicle, and claims are processed within 7 working days.
-              </p>
+          <div className="flex flex-col h-[80vh]">
+            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+              <div className="flex-1 overflow-y-auto">
+                {policy ? (
+                  <MotorPolicyDetailsCard policy={{
+                    PolicyHolderName: policy.PolicyHolderName || "—",
+                    PolicyHolderAddress: policy.PolicyHolderAddress || "—",
+                    VehRegistrationNo: policy.VehRegistrationNo || "—",
+                    VehMake: policy.VehMake || "—",
+                    VehModel: policy.VehModel || "—",
+                    MfgYear: policy.MfgYear || "—",
+                    Fuel: policy.Fuel || "—",
+                    IDV: Number(policy.IDV) || 0,
+                    NCB: policy.NCB || "",
+                    PackageType: policy.PackageType || "",
+                    PolicyStartDate: policy.PolicyStartDate || "",
+                    PolicyEndDate: policy.PolicyEndDate || "",
+                    PremiumAmount: policy.PremiumAmount || 0,
+                    OD_Premium: policy.OD_Premium || 0,
+                    TP_Premium: policy.TP_Premium || 0,
+                    Insurer: policy.Insurer || "",
+                    Coverages: policy.Coverages || []
+                  }} />
+                ) : (
+                  <MotorPolicyDetailsCard policy={{
+                    PolicyHolderName: "Rohit Sharma",
+                    PolicyHolderAddress: "23, Andheri, Mumbai",
+                    PolicyHolderPincode: "560001",
+                    VehRegistrationNo: "KA-05-AB-9876",
+                    VehMake: "Hyundai",
+                    VehModel: "Creta SX",
+                    MfgYear: 2021,
+                    Fuel: "Petrol",
+                    IDV: 1250000,
+                    NCB: "20%",
+                    PackageType: "Comprehensive",
+                    PolicyStartDate: "10 Mar 2024",
+                    PolicyEndDate: "09 Mar 2025",
+                    PremiumAmount: 17450,
+                    OD_Premium: 9000,
+                    TP_Premium: 8450,
+                    Insurer: "Saral Bima Motor Insurance",
+                    Coverages: ["Own Damage Cover","Third Party Liability","Personal Accident Cover (Driver)","Accessories Cover"]
+                  }} />
+                )}
+                <div className="mt-6">
+                  <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
+                    <h3 className="text-xl font-semibold text-gray-800 mb-2">
+                      Claim Registration Process
+                    </h3>
+                    <p className="text-sm text-gray-600 leading-relaxed">
+                      In case of an accident or damage, inform your insurer immediately.
+                      Provide your policy number, vehicle registration, and damage details.
+                      Upload photos and FIR (if applicable). The surveyor will inspect the
+                      vehicle, and claims are processed within 7 working days.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-        <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6 flex flex-col">
-        <h3 className="text-xl font-semibold text-gray-800 mb-4">Nearest Garages</h3>
+          <div className="flex flex-col h-[80vh]">
+            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+              <h3 className="text-xl font-semibold text-gray-800 mb-4">Nearest Garages</h3>
 
-        <div className="overflow-y-auto max-h-[700px] space-y-4">
-            {[
-            {
-                name: "DriveWell Auto Garage",
-                owner: "Rohit Patil",
-                email: "rohit@drivewellgarage.in",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-            },
-            {
-                name: "Metro Motors",
-                owner: "Sneha Deshmukh",
-                email: "sneha@metromotors.in",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-            },
-            {
-                name: "CarFix Hub",
-                owner: "Amit Kulkarni",
-                email: "amit@carfixhub.com",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-            },
-            {
-                name: "AutoCare Works",
-                owner: "Priya Nair",
-                email: "priya@autocareworks.in",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-            },
-            {
-                name: "SmartTune Garage",
-                owner: "Karan Mehta",
-                email: "karan@smarttune.in",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-            },
-            ].map((garage, index) => (
-            <div
-                key={index}
-                className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
-            >
-                <h4 className="text-lg font-semibold text-indigo-700">
-                {garage.name}
-                </h4>
-                <p className="text-sm text-gray-700">
-                <span className="font-medium">Owner:</span> {garage.owner}
-                </p>
-                <p className="text-sm text-gray-700">
-                <span className="font-medium">Email:</span> {garage.email}
-                </p>
-                <p className="text-sm text-gray-700">
-                <span className="font-medium">City:</span> {garage.city}
-                </p>
-                <p className="text-sm text-gray-700">
-                <span className="font-medium">Pincode:</span> {garage.pincode}
-                </p>
+              <div className="overflow-y-auto max-h-[700px] space-y-4">
+                  {[
+                  {
+                      name: "DriveWell Auto Garage",
+                      owner: "Rohit Patil",
+                      email: "rohit@drivewellgarage.in",
+                      city: "Andheri, Mumbai",
+                      pincode: "400053",
+                  },
+                  {
+                      name: "Metro Motors",
+                      owner: "Sneha Deshmukh",
+                      email: "sneha@metromotors.in",
+                      city: "Andheri, Mumbai",
+                      pincode: "400053",
+                  },
+                  {
+                      name: "CarFix Hub",
+                      owner: "Amit Kulkarni",
+                      email: "amit@carfixhub.com",
+                      city: "Andheri, Mumbai",
+                      pincode: "400053",
+                  },
+                  {
+                      name: "AutoCare Works",
+                      owner: "Priya Nair",
+                      email: "priya@autocareworks.in",
+                      city: "Andheri, Mumbai",
+                      pincode: "400053",
+                  },
+                  {
+                      name: "SmartTune Garage",
+                      owner: "Karan Mehta",
+                      email: "karan@smarttune.in",
+                      city: "Andheri, Mumbai",
+                      pincode: "400053",
+                  },
+                  ].map((garage, index) => (
+                  <div
+                      key={index}
+                      className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+                  >
+                      <h4 className="text-lg font-semibold text-indigo-700">
+                      {garage.name}
+                      </h4>
+                      <p className="text-sm text-gray-700">
+                      <span className="font-medium">Owner:</span> {garage.owner}
+                      </p>
+                      <p className="text-sm text-gray-700">
+                      <span className="font-medium">Email:</span> {garage.email}
+                      </p>
+                      <p className="text-sm text-gray-700">
+                      <span className="font-medium">City:</span> {garage.city}
+                      </p>
+                      <p className="text-sm text-gray-700">
+                      <span className="font-medium">Pincode:</span> {garage.pincode}
+                      </p>
+                  </div>
+                  ))}
+              </div>
             </div>
-            ))}
-        </div>
+          </div>
 
-        </div>
-
-          <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6 flex flex-col">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Help & Support</h3>
-            <ChatAssistant />
+          <div className="flex flex-col h-[80vh]">
+            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+              <div className="flex-1 overflow-hidden">
+                <ChatAssistant />
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -94,8 +94,8 @@ export const UploadPolicy = () => {
                         localStorage.setItem("latest_product", policyType);
                         if (policyNum) localStorage.setItem("latest_policy_number", policyNum);
                     }
-
-                    // decide route
+ 
+                    // decide route — more robust normalization for insurer name
                     let insurerName = "";
                     if (summary) {
                         if (typeof summary === "string") insurerName = summary.toLowerCase();
@@ -105,16 +105,19 @@ export const UploadPolicy = () => {
                                     summary.insurer_name ||
                                     summary.policy_insurer ||
                                     "") + "";
-                            insurerName = insurerName.toLowerCase();
                         }
                     }
-                    const containsSaral = (insurerName || "").includes("saralbima");
-
+                    const normalized = (insurerName || "").toLowerCase();
+                    // remove non-alphanumeric to match "Saral Bima", "saral-bima", "saralbima" etc.
+                    const normalizedAlnum = normalized.replace(/[^a-z0-9]/g, "");
+                    const containsSaral = normalizedAlnum.includes("saralbima") || (normalized.includes("saral") && normalized.includes("bima"));
+ 
                     if (policyType === "health") {
                         if (containsSaral) navigate("/health-policy-dashboard");
                         else navigate("/policy-detail-health");
                     } else if (policyType === "motor") {
-                        if (containsSaral) navigate("/health-policy-dashboard");
+                        // corrected: navigate to motor dashboard for saral motor policies
+                        if (containsSaral) navigate("/motor-policy-dashboard");
                         else navigate("/policy-detail-motor");
                     }
                 } catch (navErr) {

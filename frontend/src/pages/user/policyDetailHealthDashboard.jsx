@@ -197,65 +197,34 @@ export const PolicyDetailHealthDashboard = () => {
     const tokenPresent = !!localStorage.getItem("access_token");
 
     return (
-      <div className="mt-5 bg-gray-50 rounded-lg p-3 mb-3">
-        <div className="flex items-center gap-2 mb-2">
+      <div className="flex flex-col h-full bg-white rounded-lg shadow-inner">
+        <div className="flex items-center gap-2 px-3 py-2 border-b">
           <Bot className="h-5 w-5 text-indigo-600" />
-          <span className="text-gray-700 font-medium text-sm">
-            Chat with AI Assistant
-          </span>
+          <div className="text-gray-700 font-medium text-sm">Chat with AI Assistant</div>
+          <div className="ml-auto text-xs text-gray-400">{loading ? "Thinking..." : ""}</div>
         </div>
 
-        <div
-          ref={listRef}
-          className="bg-white rounded-lg p-3 max-h-48 overflow-y-auto mb-2 space-y-2 text-sm"
-        >
-          {messages.length === 0 && (
-            <div className="text-gray-500">
-              Ask about policy details, coverages or claims.
-            </div>
-          )}
+        <div ref={listRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 text-sm bg-gray-50">
+          {messages.length === 0 && <div className="text-gray-500">Ask about policy details, coverages or claims.</div>}
           {messages.map((m, i) => (
-            <div
-              key={i}
-              className={`flex ${
-                m.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              <div
-                className={`max-w-[85%] p-2 rounded ${
-                  m.role === "user"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-white text-gray-800 border border-gray-200"
-                }`}
-              >
+            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[85%] p-2 rounded ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-gray-800 border border-gray-200"}`}>
                 <div className="whitespace-pre-wrap text-sm">{m.text}</div>
               </div>
             </div>
           ))}
         </div>
 
-        {authError && (
-          <div className="text-sm text-red-600 mb-2">{authError}</div>
-        )}
-
-        <div className="relative">
+        <div className="px-3 py-2 border-t flex items-center gap-2">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={
-              tokenPresent
-                ? "Type your query..."
-                : "Login required to ask questions"
-            }
-            className="w-full rounded-lg border-gray-300 py-1.5 px-3 pr-8 text-sm focus:ring-indigo-500 focus:border-indigo-500"
-            disabled={!tokenPresent}
+            placeholder={tokenPresent ? "Type your query..." : "Login required"}
+            className="flex-1 rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            disabled={!tokenPresent || loading}
           />
-          <button
-            onClick={sendMessage}
-            className="absolute inset-y-0 right-0 flex items-center pr-2 text-gray-400 hover:text-indigo-600"
-            disabled={!tokenPresent}
-          >
+          <button onClick={sendMessage} disabled={!tokenPresent || loading} className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded">
             <Send className="h-4 w-4" />
           </button>
         </div>
@@ -270,15 +239,16 @@ export const PolicyDetailHealthDashboard = () => {
         <WhatWeOffer />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <div className="flex flex-col gap-4 sm:gap-6">
-          <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-8">
-            <h3 className="text-2xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
+      {/* Grid: fixed consistent height so columns are equal on typical laptop screens */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch h-[80vh]">
+
+        {/* Column 1: Policy Details (card fills column and content scrolls internally) */}
+        <div className="flex flex-col h-[85vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
               Policy Details
             </h3>
-
-            {/* Scrollable content block: keeps card size bounded, scroll inside */}
-            <div className="overflow-y-auto max-h-[60vh] pr-3">
+            <div className="flex-1 overflow-y-auto pr-3">
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-gray-700">
                 <p>
                   <strong>Insurer:</strong> {policyDetails?.insurer}
@@ -357,84 +327,85 @@ export const PolicyDetailHealthDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-8 flex flex-col justify-start">
-          <h3 className="text-2xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
-            Recommended Plans for You — by Saral Bima
-          </h3>
+        {/* Column 2: Recommendations (also fills and scrolls) */}
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
+              Recommended Plans for You - by Saral Bima
+            </h3>
+            <div className="flex-1 overflow-y-auto">
+              <div className="mb-6">
+                <div className="flex items-center gap-3 mb-2">
+                  <HeartPulse className="text-indigo-600 h-6 w-6" />
+                  <h4 className="font-semibold text-gray-800 text-lg">
+                    Saral Health Shield — Comprehensive Care
+                  </h4>
+                </div>
+                <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                  Protect yourself and your loved ones with all-around coverage
+                  up to <strong>₹25 Lakhs</strong>. Get free annual check-ups,
+                  wellness rewards, and cashless hospitalization in
+                  <strong> 12,000+ network hospitals</strong> across India.
+                </p>
+                <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
+                  <li>Zero waiting for accidental claims</li>
+                  <li>Coverage for pre-existing diseases after 12 months</li>
+                  <li>AYUSH and daycare procedures included</li>
+                  <li>Tax savings under Section 80D</li>
+                </ul>
+                <div className="flex justify-between items-center mt-3">
+                  <span className="text-indigo-700 font-semibold text-base">
+                    Starting at ₹499/month
+                  </span>
+                  <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                    Explore Plans →
+                  </button>
+                </div>
+              </div>
 
-          <div className="mb-6">
-            <div className="flex items-center gap-3 mb-2">
-              <HeartPulse className="text-indigo-600 h-6 w-6" />
-              <h4 className="font-semibold text-gray-800 text-lg">
-                Saral Health Shield — Comprehensive Care
-              </h4>
-            </div>
-            <p className="text-sm text-gray-600 leading-relaxed mb-3">
-              Protect yourself and your loved ones with all-around coverage
-              up to <strong>₹25 Lakhs</strong>. Get free annual check-ups,
-              wellness rewards, and cashless hospitalization in
-              <strong> 12,000+ network hospitals</strong> across India.
-            </p>
-            <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
-              <li>Zero waiting for accidental claims</li>
-              <li>Coverage for pre-existing diseases after 12 months</li>
-              <li>AYUSH and daycare procedures included</li>
-              <li>Tax savings under Section 80D</li>
-            </ul>
-            <div className="flex justify-between items-center mt-3">
-              <span className="text-indigo-700 font-semibold text-base">
-                Starting at ₹499/month
-              </span>
-              <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
-                Explore Plans →
-              </button>
-            </div>
-          </div>
+              <hr className="my-6" />
 
-          <hr className="my-6" />
-
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <Car className="text-indigo-600 h-6 w-6" />
-              <h4 className="font-semibold text-gray-800 text-lg">
-                Saral Drive Protect - Motor Insurance
-              </h4>
-            </div>
-            <p className="text-sm text-gray-600 leading-relaxed mb-3">
-              Drive worry-free with zero-depreciation protection, roadside
-              assistance, and 100% cashless repairs at our partner garages.
-              Renew instantly and earn loyalty points for safe driving.
-            </p>
-            <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
-              <li>Instant claim settlement within 24 hours</li>
-              <li>Coverage for natural & man-made disasters</li>
-              <li>24x7 breakdown assistance anywhere in India</li>
-              <li>Up to 20% renewal discounts for claim-free years</li>
-            </ul>
-            <div className="flex justify-between items-center mt-3">
-              <span className="text-indigo-700 font-semibold text-base">
-                Starting at ₹299/month
-              </span>
-              <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
-                Explore Plans →
-              </button>
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <Car className="text-indigo-600 h-6 w-6" />
+                  <h4 className="font-semibold text-gray-800 text-lg">
+                    Saral Drive Protect - Motor Insurance
+                  </h4>
+                </div>
+                <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                  Drive worry-free with zero-depreciation protection, roadside
+                  assistance, and 100% cashless repairs at our partner garages.
+                  Renew instantly and earn loyalty points for safe driving.
+                </p>
+                <ul className="list-disc list-inside text-gray-600 text-sm mb-3 space-y-1">
+                  <li>Instant claim settlement within 24 hours</li>
+                  <li>Coverage for natural & man-made disasters</li>
+                  <li>24x7 breakdown assistance anywhere in India</li>
+                  <li>Up to 20% renewal discounts for claim-free years</li>
+                </ul>
+                <div className="flex justify-between items-center mt-3">
+                  <span className="text-indigo-700 font-semibold text-base">
+                    Starting at ₹299/month
+                  </span>
+                  <button className="bg-indigo-600 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                    Explore Plans →
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-4 flex flex-col justify-between">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-3">
+        {/* Column 3: Help & Support (chat) */}
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 border-b border-gray-200 pb-2">
               Help & Support
             </h3>
-
-            <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 mb-4 h-40 overflow-y-auto">
-              <p className="mb-2"> Hi there! How can I help you today?</p>
+            {/* Place ChatAssistant at the top so header and messages are visible immediately */}
+            <div className="flex-1 overflow-hidden">
+              <ChatAssistant />
             </div>
-          </div>
-
-          <div className="mt-5 bg-gray-50 rounded-lg p-3 mb-3">
-            <ChatAssistant />
           </div>
         </div>
       </div>

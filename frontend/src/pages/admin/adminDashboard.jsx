@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../layout/AdminLayout';
 import CustomerDemographics from '../../components/CustomerDemographics';
 import PolicyTypesChart from '../../components/PolicyTypesChart';
@@ -6,6 +7,31 @@ import UploadFrequency from '../../components/UploadFrequency';
 import EngagementRate from '../../components/EngagementRate';
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      const access = localStorage.getItem("access_token");
+      const refresh = localStorage.getItem("refresh_token");
+      await fetch("http://localhost:5000/api/auth/logout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(access ? { Authorization: `Bearer ${access}` } : {})
+        },
+        body: JSON.stringify({ refresh_token: refresh })
+      });
+    } catch (e) {
+      // ignore
+    } finally {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("user_id");
+      localStorage.removeItem("role");
+      navigate("/login");
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="flex justify-between items-center mb-6">
@@ -37,6 +63,13 @@ const AdminDashboard = () => {
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
             ></path>
           </svg>
+          {/* Logout placed as last option in the top area */}
+          <button
+            onClick={handleLogout}
+            className="ml-4 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
+          >
+            Logout
+          </button>
         </div>
       </div>
 

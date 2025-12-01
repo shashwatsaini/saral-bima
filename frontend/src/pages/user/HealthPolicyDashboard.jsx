@@ -14,84 +14,76 @@ export const HealthPolicyDashboard = () => {
   };
  
   useEffect(() => {
-    const loadFromLocal = () => {
+    // Single useEffect: try local summary first, otherwise fetch user's latest health policy
+    (async () => {
+      // helper to map different summary shapes into the "policy" used by this dashboard
+      const mapToPolicy = (s) => {
+        return {
+          holderName: s.policy_holder_name || s.policyholder_name || s.policy_holder || s.holderName || "",
+          holderAge: s.policy_holder_age || s.policyholder_age || s.holderAge || "",
+          holderGender: s.policy_holder_gender || s.policyholder_gender || s.holderGender || "",
+          planType: s.plan_type || s.package_type || s.policy_tenure || "",
+          insurer: s.insurer || s.policy_insurer || "",
+          startDate: s.policy_start_date || s.startDate || "",
+          endDate: s.policy_end_date || s.endDate || "",
+          tenure: s.policy_tenure || s.tenure || "",
+          premium: s.premiumamount || s.premium || 0,
+          sumInsured: s.suminsured || s.sumInsured || 0,
+          waitingPeriod: s.waiting_period || s.waitingPeriod || "",
+          coverages: ensureArray(s.coverages),
+          inclusions: ensureArray(s.inclusions || s.inclusion),
+          exclusions: ensureArray(s.exclusions || s.exclusion),
+          freebie: s.health_freebie || s.freebie || ""
+        };
+      };
+ 
       try {
         const raw = localStorage.getItem("latest_summary");
         const prod = localStorage.getItem("latest_product");
         if (raw && prod === "health") {
-          const s = JSON.parse(raw);
-          const mapped = {
-            holderName: s.policy_holder_name || s.policyholder_name || s.policy_holder || s.policyholder || s.holderName || "",
-            holderAge: s.policy_holder_age || s.policyholder_age || s.policy_holder_age || s.holderAge || "",
-            holderGender: s.policy_holder_gender || s.policyholder_gender || s.holderGender || "",
-            planType: s.plan_type || s.package_type || s.policy_tenure || "",
-            insurer: s.insurer || s.policy_insurer || "",
-            startDate: s.policy_start_date || s.startDate || "",
-            endDate: s.policy_end_date || s.endDate || "",
-            tenure: s.policy_tenure || s.tenure || "",
-            premium: s.premiumamount || s.premium || 0,
-            sumInsured: s.suminsured || s.sumInsured || 0,
-            waitingPeriod: s.waiting_period || s.waitingPeriod || "",
-            coverages: ensureArray(s.coverages),
-            inclusions: ensureArray(s.inclusions || s.inclusion),
-            exclusions: ensureArray(s.exclusions || s.exclusion),
-            freebie: s.health_freebie || s.freebie || ""
-          };
-          setPolicy(mapped);
-          if (mapped.holderName) setUserName(mapped.holderName.split(" ")[0]);
-          return true;
-        }
-      } catch (e) { console.warn(e); }
-      return false;
-    };
- 
-    const tryLocal = loadFromLocal();
-    if (!tryLocal) {
-      // fallback: fetch from backend display endpoint for current user
-      (async () => {
-        try {
-          const userId = localStorage.getItem("user_id");
-          const token = localStorage.getItem("access_token");
-          if (!userId) return;
-          const res = await fetch(`http://localhost:5000/api/display/policy/${userId}`, {
-            headers: { Authorization: token ? `Bearer ${token}` : undefined }
-          });
-          if (!res.ok) return;
-          const body = await res.json();
-          const policies = body.policies || [];
-          const health = policies.reverse().find(p=>p.product==="health");
-          if (health && health.raw_details && health.raw_details.granular_data) {
-            const gd = health.raw_details.granular_data;
-            const mapped = {
-              holderName: gd.policy_holder_name || gd.policyholder_name || gd.policy_holder || "",
-              holderAge: gd.policy_holder_age || gd.policyholder_age || "",
-              holderGender: gd.policy_holder_gender || gd.policyholder_gender || s.holderGender || "",
-              planType: gd.plan_type || "",
-              insurer: gd.insurer || "",
-              startDate: gd.policy_start_date || "",
-              endDate: gd.policy_end_date || "",
-              tenure: gd.policy_tenure || "",
-              premium: gd.premiumamount || 0,
-              sumInsured: gd.suminsured || 0,
-              waitingPeriod: gd.waiting_period || "",
-              coverages: ensureArray(gd.coverages),
-              inclusions: ensureArray(gd.inclusions || gd.inclusion),
-              exclusions: ensureArray(gd.exclusions || gd.exclusion),
-              freebie: gd.health_freebie || gd.freebie || ""
-            };
+          try {
+            const s = JSON.parse(raw);
+            const mapped = mapToPolicy(s);
             setPolicy(mapped);
             if (mapped.holderName) setUserName(mapped.holderName.split(" ")[0]);
+            return;
+          } catch (e) {
+            console.warn("Could not parse latest_summary from localStorage", e);
           }
-        } catch (e) { console.error(e); }
-      })();
-    }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+ 
+      // fallback: load from backend display endpoint for current user
+      try {
+        const userId = localStorage.getItem("user_id");
+        const token = localStorage.getItem("access_token");
+        if (!userId) return;
+        const res = await fetch(`http://localhost:5000/api/display/policy/${userId}`, {
+          headers: { Authorization: token ? `Bearer ${token}` : undefined }
+        });
+        if (!res.ok) return;
+        const body = await res.json();
+        const policies = body.policies || [];
+        const health = policies.reverse().find(p => p.product === "health");
+        if (health && health.raw_details && health.raw_details.granular_data) {
+          const gd = health.raw_details.granular_data;
+          const mapped = mapToPolicy(gd);
+          setPolicy(mapped);
+          if (mapped.holderName) setUserName(mapped.holderName.split(" ")[0]);
+        }
+      } catch (e) {
+        console.error("Error fetching policy from backend:", e);
+      }
+    })();
   }, []);
  
   // ChatAssistant: simple ChatGPT-like interface that uses backend /api/llm/chatbot
   const ChatAssistant = ({ policyNumberProp }) => {
     // resolve policy number: use provided prop -> localStorage -> backend fallback
     const [resolvedPolicyNumber, setResolvedPolicyNumber] = useState(policyNumberProp || localStorage.getItem("latest_policy_number") || "");
-    const storageKey = `chat_history_${policyNumber}`;
+    const storageKey = `chat_history_${resolvedPolicyNumber || "latest"}`;
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -100,11 +92,11 @@ export const HealthPolicyDashboard = () => {
  
     // persist/load by the resolved policy number (update storageKey when resolved)
     useEffect(() => {
-      const key = `chat_history_${resolvedPolicyNumber || "latest"}`;
+      const key = storageKey; // use computed key
       try {
         const raw = localStorage.getItem(key);
         if (raw) setMessages(JSON.parse(raw));
-      } catch (e) { console.warn(e); }
+      } catch (e) {}
     }, [resolvedPolicyNumber]);
  
     useEffect(() => {
@@ -112,8 +104,8 @@ export const HealthPolicyDashboard = () => {
     }, [messages]);
  
     const persist = (next) => {
-      const key = `chat_history_${resolvedPolicyNumber || "latest"}`;
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) { /* ignore */ }
+      const key = storageKey;
+      try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) {}
     };
  
     // attempt to resolve policy number from backend if not present locally
@@ -260,29 +252,34 @@ export const HealthPolicyDashboard = () => {
     <UserLayout>
       <div className="mt-10">
         <h1 className="text-3xl font-bold text-indigo-700 mb-8">
-          Hello {userName}
+          Hello User
         </h1>
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-8">
-          <div className="flex flex-col gap-6">
-            <div>
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-8 items-stretch h-[72vh]">
+ 
+          <div className="flex flex-col h-[80vh]">
+            <div className="flex-1">
               {policy ? (
-                <HealthPolicyDetailsCard policy={{
-                  holderName: policy.holderName || "—",
-                  holderAge: policy.holderAge || "—",
-                  holderGender: policy.holderGender || "—",
-                  planType: policy.planType || "—",
-                  insurer: policy.insurer || "—",
-                  startDate: policy.startDate || "—",
-                  endDate: policy.endDate || "—",
-                  tenure: policy.tenure || "—",
-                  premium: Number(policy.premium) || 0,
-                  sumInsured: Number(policy.sumInsured) || 0,
-                  waitingPeriod: policy.waitingPeriod || "—",
-                  coverages: policy.coverages || [],
-                  inclusions: policy.inclusions || [],
-                  exclusions: policy.exclusions || [],
-                  freebie: policy.freebie || ""
-                }} />
+                <div className="h-full flex flex-col">
+                  <div className="flex-1 overflow-y-auto">
+                    <HealthPolicyDetailsCard policy={{
+                      holderName: policy.holderName || "—",
+                      holderAge: policy.holderAge || "—",
+                      holderGender: policy.holderGender || "—",
+                      planType: policy.planType || "—",
+                      insurer: policy.insurer || "—",
+                      startDate: policy.startDate || "—",
+                      endDate: policy.endDate || "—",
+                      tenure: policy.tenure || "—",
+                      premium: Number(policy.premium) || 0,
+                      sumInsured: Number(policy.sumInsured) || 0,
+                      waitingPeriod: policy.waitingPeriod || "—",
+                      coverages: policy.coverages || [],
+                      inclusions: policy.inclusions || [],
+                      exclusions: policy.exclusions || [],
+                      freebie: policy.freebie || ""
+                    }} />
+                  </div>
+                </div>
               ) : (
                 <HealthPolicyDetailsCard policy={{
                   holderName: "John Abraham",
@@ -303,7 +300,8 @@ export const HealthPolicyDashboard = () => {
                 }} />
               )}
             </div>
-            <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
+ 
+            <div className="mt-6 bg-white shadow-xl rounded-2xl p-6">
               <h3 className="text-xl font-semibold text-gray-800 mb-2">Health Claim Registration Procedure</h3>
               <p className="text-sm text-gray-600 leading-relaxed">
                 To register a claim, visit the insurer’s website or mobile app. Provide your policy details, hospital name, and hospitalization type. 
@@ -312,85 +310,82 @@ export const HealthPolicyDashboard = () => {
               </p>
             </div>
           </div>
-
-        <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6 flex flex-col">
-          <h3 className="text-xl font-semibold text-gray-800 mb-4">
-            Nearest Network Hospitals
-          </h3>
-
-          <div className="overflow-y-auto max-h-[500px] space-y-4">
-            {[
-              {
-                name: "Apollo Hospital",
-                email: "contact@apollohospmumbai.in",
-                city: "Andheri, Mumbai",
-                pincode: "400053",
-                state: "Maharashtra",
-              },
-              {
-                name: "KIMS Hospital",
-                email: "info@kimsmumbai.com",
-                city: "Bandra West, Mumbai",
-                pincode: "400053",
-                state: "Maharashtra",
-              },
-              {
-                name: "Narayana Health",
-                email: "support@narayanahealth.in",
-                city: "Powai, Mumbai",
-                pincode: "400053",
-                state: "Maharashtra",
-              },
-              {
-                name: "Amrita Hospital",
-                email: "care@amritahospmumbai.org",
-                city: "Goregaon East, Mumbai",
-                pincode: "400053",
-                state: "Maharashtra",
-              },
-              {
-                name: "Aster Medcity",
-                email: "services@astermedmumbai.com",
-                city: "Navi Mumbai",
-                pincode: "400053",
-                state: "Maharashtra",
-              },
-            ].map((hospital, index) => (
-              <div
-                key={index}
-                className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
-              >
-                <h4 className="text-lg font-semibold text-indigo-700 flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-indigo-500" />
-                  {hospital.name}
-                </h4>
-                <p className="text-sm text-gray-700">
-                  <span className="font-medium">Email:</span> {hospital.email}
-                </p>
-                <p className="text-sm text-gray-700">
-                  <span className="font-medium">City:</span> {hospital.city}
-                </p>
-                <p className="text-sm text-gray-700">
-                  <span className="font-medium">Pincode:</span> {hospital.pincode}
-                </p>
-                <p className="text-sm text-gray-700">
-                  <span className="font-medium">State:</span> {hospital.state}
-                </p>
-              </div>
-            ))}
-          </div>
-
-        </div>
-
-
-          <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-4 flex flex-col justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                Help & Support
+ 
+          <div className="flex flex-col h-[80vh]">
+            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+              <h3 className="text-xl font-semibold text-gray-800 mb-4">
+                Nearest Network Hospitals
               </h3>
  
-              {/* Chat UI */}
-              <ChatAssistant />
+              <div className="overflow-y-auto max-h-[500px] space-y-4">
+                {[
+                  {
+                    name: "Apollo Hospital",
+                    email: "contact@apollohospmumbai.in",
+                    city: "Andheri, Mumbai",
+                    pincode: "400053",
+                    state: "Maharashtra",
+                  },
+                  {
+                    name: "KIMS Hospital",
+                    email: "info@kimsmumbai.com",
+                    city: "Bandra West, Mumbai",
+                    pincode: "400053",
+                    state: "Maharashtra",
+                  },
+                  {
+                    name: "Narayana Health",
+                    email: "support@narayanahealth.in",
+                    city: "Powai, Mumbai",
+                    pincode: "400053",
+                    state: "Maharashtra",
+                  },
+                  {
+                    name: "Amrita Hospital",
+                    email: "care@amritahospmumbai.org",
+                    city: "Goregaon East, Mumbai",
+                    pincode: "400053",
+                    state: "Maharashtra",
+                  },
+                  {
+                    name: "Aster Medcity",
+                    email: "services@astermedmumbai.com",
+                    city: "Navi Mumbai",
+                    pincode: "400053",
+                    state: "Maharashtra",
+                  },
+                ].map((hospital, index) => (
+                  <div
+                    key={index}
+                    className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+                  >
+                    <h4 className="text-lg font-semibold text-indigo-700 flex items-center gap-2">
+                      <Building2 className="h-5 w-5 text-indigo-500" />
+                      {hospital.name}
+                    </h4>
+                    <p className="text-sm text-gray-700">
+                      <span className="font-medium">Email:</span> {hospital.email}
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      <span className="font-medium">City:</span> {hospital.city}
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      <span className="font-medium">Pincode:</span> {hospital.pincode}
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      <span className="font-medium">State:</span> {hospital.state}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+ 
+          <div className="flex flex-col h-[80vh]">
+            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+              <div className="flex-1 overflow-hidden">
+                <ChatAssistant />
+              </div>
             </div>
           </div>
         </div>
