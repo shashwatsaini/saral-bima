@@ -68,7 +68,7 @@ def create_escalation():
         if val is None:
             continue
         col = columns.get(name)
-        if not col:
+        if col is None:
             continue
         t = str(col.type).lower()
         # date-like
@@ -123,7 +123,10 @@ def update_escalation(eid):
             continue
 
         col = columns.get(key)
-        t = str(col.type).lower() if col else ''
+        if col is None:
+            setattr(obj, key, val)
+            continue
+        t = str(col.type).lower()
         if 'date' in t or 'datetime' in t or 'timestamp' in t:
             try:
                 setattr(obj, key, datetime.fromisoformat(str(val)).date())

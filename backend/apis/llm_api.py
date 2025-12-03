@@ -5,12 +5,16 @@ import uuid
 from datetime import datetime, date
 import decimal
 import re
+import dotenv
 from flask import Blueprint, request, jsonify, current_app
 from werkzeug.utils import secure_filename
 from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
 from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from ..rbac import role_required
+
+
+dotenv.load_dotenv()
 
 llm_bp = Blueprint('llm_bp', __name__)
 UPLOAD_FOLDER = "uploads"

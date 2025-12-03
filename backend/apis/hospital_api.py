@@ -153,7 +153,7 @@ def update_hospital(hid):
 
             col = columns.get(key)
             # handle date-ish columns
-            if col and 'date' in str(col.type).lower():
+            if col is not None and 'date' in str(col.type).lower():
                 try:
                     setattr(obj, key, datetime.fromisoformat(str(val)).date())
                     continue
@@ -161,7 +161,7 @@ def update_hospital(hid):
                     return jsonify({"error": f"{key} must be ISO date string (YYYY-MM-DD)"}), 400
 
             # handle numeric conversions
-            if col and ('NUMERIC' in str(col.type).upper() or 'DECIMAL' in str(col.type).upper()):
+            if col is not None and ('NUMERIC' in str(col.type).upper() or 'DECIMAL' in str(col.type).upper()):
                 try:
                     setattr(obj, key, Decimal(str(val)))
                     continue

@@ -1,9 +1,8 @@
 import json
 from flask import Blueprint, request, jsonify, current_app
 from ..models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
-from ..functions.get_hospitals_functions import get_nearest_hospitals
-from flask_login import current_user
-from flask_jwt_extended import jwt_required
+from ..functions.get_hospital_garage_functions import get_nearest_hospitals, get_nearest_garages
+from flask_jwt_extended import jwt_required, current_user
 from ..rbac import role_required
 
 display_bp = Blueprint('display_bp', __name__)
@@ -75,29 +74,35 @@ def get_latest_snapshot():
 @role_required(["customer"])
 def nearest_hospitals(policy_number):
     try:
-        hospitals, error = get_nearest_hospitals(policy_number)
+        data, error = get_nearest_hospitals(policy_number)
         if error:
             return jsonify({"error": error}), 400
 
-        result = []
-        for h in hospitals:
-            result.append({
-                "hospital_id": h.hospital_id,
-                "hospital_name": h.hospital_name,
-                "email": h.hospital_email,
-                "city": h.hospital_city,
-                "pincode": h.hospital_pincode,
-                "state": h.hospital_state
-            })
-
         return jsonify({
             "policy_number": policy_number,
-            "nearest_hospitals": result
+            "nearest_hospitals": data
         }), 200
     except Exception as e:
         current_app.logger.exception("Error in nearest_hospitals")
         return jsonify({"error": "Server error", "details": str(e)}), 500
+    
+@display_bp.route("/garages/nearest/<string:policy_number>", methods=["GET"])
+@jwt_required()
+@role_required(["customer"])
+def nearest_garages(policy_number):
+    try:
+        data, error = get_nearest_garages(policy_number)
+        if error:
+            return jsonify({"error": error}), 400
 
+        return jsonify({
+            "policy_number": policy_number,
+            "nearest_garages": data
+        }), 200
+    except Exception as e:
+        current_app.logger.exception("Error in nearest_garages")
+        return jsonify({"error": "Server error", "details": str(e)}), 500
+    
 @display_bp.route("/language", methods=["GET"])
 @jwt_required()
 @role_required(["customer"])
