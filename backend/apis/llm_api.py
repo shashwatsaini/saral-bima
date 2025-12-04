@@ -37,6 +37,9 @@ def chatbot():
 
         pdf_file = request.files.get("file")  # PDF uploaded or None
 
+        current_user = User.query.get(user_id) if user_id else None
+        preferred_language = current_user.preferred_language if current_user else "en"
+
         #CASE 1: PDF UPLOAD → SUMMARIZE
         if pdf_file:
             filename = secure_filename(pdf_file.filename)
