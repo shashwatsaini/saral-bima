@@ -5,10 +5,10 @@ const Sidebar = () => {
   const navigate = useNavigate();
 
   const menuItems = [
-    { name: "Dashboard", path: "/admin_dashboard" },
-    { name: "Actuarial Data", path: "/admin_acturial" },
-    { name: "Policy Summary", path: "/admin_policy_summary" },
-    { name: "Escalations", path: "/admin_escalations" },
+    { name: "Dashboard", path: "/admin-dashboard" },
+    { name: "Actuarial Data", path: "/admin-actuarial" },
+    { name: "Policy Summary", path: "/admin-policy-summary" },
+    { name: "Escalations", path: "/admin-escalations" },
   ];
 
   const handleLogout = () => {
@@ -30,10 +30,9 @@ const Sidebar = () => {
               <NavLink
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center px-5 py-3 text-base font-medium transition-all duration-200 rounded-l-lg ${
-                    isActive
-                      ? "bg-purple-800 border-l-4 border-white text-white"
-                      : "text-purple-100 hover:bg-purple-600 hover:text-white"
+                  `flex items-center px-5 py-3 text-base font-medium transition-all duration-200 rounded-l-lg ${isActive
+                    ? "bg-purple-800 border-l-4 border-white text-white"
+                    : "text-purple-100 hover:bg-purple-600 hover:text-white"
                   }`
                 }
               >
