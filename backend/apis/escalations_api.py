@@ -75,36 +75,6 @@ def list_escalations():
     results = q.all()
     return jsonify([serialize_model(r) for r in results]), 200
 
-from sqlalchemy import func
-
-@escalations_bp.route("/escalations/stats", methods=["GET"])
-@jwt_required()
-@role_required(["admin"])      # or whoever should access
-def escalation_stats():
-    try:
-        total = db.session.query(func.count(Escalation.escalation_id)).scalar()
-
-        open_count = db.session.query(func.count(Escalation.escalation_id))\
-            .filter(Escalation.current_status == "Open").scalar()
-
-        closed_count = db.session.query(func.count(Escalation.escalation_id))\
-            .filter(Escalation.current_status == "Closed").scalar()
-
-        investigating_count = db.session.query(func.count(Escalation.escalation_id))\
-            .filter(Escalation.current_status == "Investigating").scalar()
-
-        return jsonify({
-            "total_escalations": total,
-            "open_escalations": open_count,
-            "closed_escalations": closed_count,
-            "investigating_escalations": investigating_count
-        }), 200
-
-    except Exception as e:
-        current_app.logger.exception("Error in escalation_stats")
-        return jsonify({"error": "Server error", "details": str(e)}), 500
-
-
 # GET single (assumes integer primary key)
 @escalations_bp.route('/get/<int:eid>', methods=['GET'])
 def get_escalation(eid):
