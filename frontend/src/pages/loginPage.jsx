@@ -4,26 +4,16 @@ import { useNavigate, Link } from 'react-router-dom';
 
 export default function LoginPage() {
 
-    const [faqs, setFaqs] = useState([]);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const navigate = useNavigate();
 
-    useEffect(() => {
-        fetch("http://localhost:5000/api/faqs/")
-            .then((res) => res.json())
-            .then((data) => {
-                console.log("Fetched FAQs:", data);
-                setFaqs(data);
-            })
-            .catch((err) => console.error("FAQ Fetch Error:", err));
-    }, []);
-
-    const handleSubmit = async (e) => {
+    const submit = async (e) => {
         e.preventDefault();
         setError("");
+        if (!email || !password) { setError("Email and password required"); return; }
         setLoading(true);
         try {
             const res = await fetch("http://localhost:5000/api/auth/login", {
@@ -31,24 +21,27 @@ export default function LoginPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })
             });
-            const data = await res.json();
+            const body = await res.json();
             if (!res.ok) {
-                setError(data.message || "Login failed");
-                setLoading(false);
+                setError(body.message || body.error || "Login failed");
                 return;
             }
-            // store tokens (adjust storage/location as needed)
-            if (data.access_token) localStorage.setItem("access_token", data.access_token);
-            if (data.refresh_token) localStorage.setItem("refresh_token", data.refresh_token);
-            // optional: store user_id/role
-            if (data.user_id) localStorage.setItem("user_id", data.user_id);
-            if (data.role) localStorage.setItem("role", data.role);
+            if (body.access_token) localStorage.setItem("access_token", body.access_token);
+            if (body.refresh_token) localStorage.setItem("refresh_token", body.refresh_token);
+            if (body.user_id) localStorage.setItem("user_id", String(body.user_id));
+            if (body.role) localStorage.setItem("role", String(body.role));
 
-            // redirect to upload page
-            navigate("/upload-policy");
+            const role = (body.role || "").toLowerCase();
+            if (role === "admin") {
+                navigate("/admin-dashboard");
+            } else if (role === "agent") {
+                navigate("/agent-policy-summary");
+            } else {
+                navigate("/upload-policy");
+            }
         } catch (err) {
-            console.error("Login error:", err);
-            setError("Network error");
+            console.error(err);
+            setError("Network or server error");
         } finally {
             setLoading(false);
         }
@@ -71,60 +64,48 @@ export default function LoginPage() {
                     Login to your account
                 </p>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={submit} className="space-y-4">
 
-                    <div className="mb-5">
-                        <label
-                            htmlFor="email"
-                            className="block text-sm font-medium text-gray-700 mb-2"
-                        >
-                            Mobile Number / Email ID
-                        </label>
-                        <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                                <Mail className="h-5 w-5 text-gray-400" />
-                            </span>
-                            <input
-                                type="text"
-                                id="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="you@example.com"
-                                className="w-full pl-11 pr-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
-                            />
-                        </div>
+                    <div>
+                        <label className="text-sm font-medium">Mobile Number / Email ID</label>
+                        <input
+                            type="text"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="w-full mt-1 p-2 border rounded"
+                        />
                     </div>
-
-                    <div className="mb-6">
-                        <label
-                            htmlFor="password"
-                            className="block text-sm font-medium text-gray-700 mb-2"
-                        >
-                            Password
-                        </label>
-                        <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                                <Lock className="h-5 w-5 text-gray-400" />
-                            </span>
-                            <input
-                                type="password"
-                                id="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                                className="w-full pl-11 pr-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
-                            />
-                        </div>
+                    <div>
+                        <label className="text-sm font-medium">Password</label>
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full mt-1 p-2 border rounded"
+                        />
                     </div>
-
-                    {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className={`w-full ${loading ? "bg-indigo-400" : "bg-indigo-600 hover:bg-indigo-700"} text-white py-3.5 rounded-lg font-semibold text-sm uppercase tracking-wide transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2`}
-                    >
-                        {loading ? "Logging in..." : "Login"}
-                    </button>
+                    {error && <div className="text-red-600 text-sm">{error}</div>}
+                    <div className="flex justify-between items-center">
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="px-4 py-2 bg-indigo-600 text-white rounded"
+                        >
+                            {loading ? "Logging in..." : "Login"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/register")}
+                            className="text-sm text-indigo-600"
+                        >
+                            New User?{' '}
+                            <span className="font-medium text-indigo-600 hover:underline">
+                                Sign Up
+                            </span>
+                        </button>
+                    </div>
                 </form>
 
                 <div className="flex flex-col sm:flex-row justify-between items-center mt-6 text-sm">
@@ -134,47 +115,6 @@ export default function LoginPage() {
                     >
                         Forgot Password?
                     </a>
-                    <Link to="/register" className="text-gray-700 hover:text-black">
-                        New User?{' '}
-                        <span className="font-medium text-indigo-600 hover:underline">
-                            Sign Up
-                        </span>
-                    </Link>
-                </div>
-            </div>
-
-            <div className="flex flex-col md:flex-row gap-6 lg:gap-8 mt-10 w-full max-w-4xl">
-
-                {/* FAQ SECTION DYNAMIC */}
-                <div className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                        FAQ Section
-                    </h3>
-
-                    {faqs.length === 0 ? (
-                        <p className="text-sm text-gray-500">No FAQs...</p>
-                    ) : (
-                        <ul className="space-y-3">
-                            {faqs.map((faq) => (
-                                <li key={faq.id} className="border-b pb-2">
-                                    <p className="font-medium text-gray-800">{faq.question}</p>
-                                    <p className="text-sm text-gray-600">{faq.answer}</p>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
-
-                {/* NEWS */}
-                <div className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                        General Insurance News
-                    </h3>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                        Stay updated with the latest news in the insurance industry. Learn
-                        about new regulations, tips for staying safe, and how to make the
-                        most of your policies.
-                    </p>
                 </div>
             </div>
 

@@ -1,12 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../layout/AdminLayout";
 import VehicleDataTable from "../../components/VehicleDataTable";
 import HealthDataTable from "../../components/HealthDataTable";
-import { Download } from "lucide-react";
 
 const ActuarialData = () => {
   const navigate = useNavigate();
+
+  // Add filter states
+  const [motorFilters, setMotorFilters] = useState({
+    make: "All",
+    fuel: "All",
+    rtoState: "All",
+    extractionDate: "",
+    policyType: "All",
+    insurer: "All",
+  });
+  const [healthFilters, setHealthFilters] = useState({
+    insurer: "All",
+    state: "All",
+    extractionDate: "",
+    insuredAgeMin: "",
+    insuredAgeMax: "",
+    sumInsuredMin: "",
+    sumInsuredMax: "",
+    idvMin: "",
+    idvMax: "",
+  });
 
   const handleLogout = async () => {
     try {
@@ -42,32 +62,12 @@ const ActuarialData = () => {
             Extracted competitor and own company policy data for analysis.
           </p>
         </div>
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Search policies, customers, etc..."
-            className="p-2 pl-10 border border-gray-300 rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-purple-500"
-          />
-          <svg
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
-          <button
-            onClick={handleLogout}
-            className="ml-4 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
-          >
-            Logout
-          </button>
-        </div>
+        <button
+          onClick={handleLogout}
+          className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
+        >
+          Logout
+        </button>
       </div>
 
       <div className="bg-white p-6 rounded-xl shadow-md min-h-[85vh] space-y-12">
@@ -82,35 +82,79 @@ const ActuarialData = () => {
                 Competitor and own company motor policy dataset
               </p>
             </div>
-            <button className="flex items-center px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-700 text-sm">
-              <Download className="w-4 h-4 mr-1" />
-              Export
-            </button>
+            {/* Removed Export button here */}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 mb-8">
-            {["Make", "Fuel Type", "RTO State", "Extraction Date", "Policy Type", "Insurance Company"].map(
-              (label) => (
-                <div key={label} className="flex items-center space-x-2">
-                  <label className="text-sm text-gray-600">{label}:</label>
-                  {label === "Extraction Date" ? (
-                    <input
-                      type="date"
-                      className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
-                    />
-                  ) : (
-                    <select className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500">
-                      <option>All</option>
-                      <option>Option 1</option>
-                      <option>Option 2</option>
-                    </select>
-                  )}
-                </div>
-              )
-            )}
+            {/* Filters for Motor */}
+            <div className="flex items-center space-x-2">
+              <label className="text-sm text-gray-600">Make:</label>
+              <select
+                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500"
+                value={motorFilters.make}
+                onChange={(e) =>
+                  setMotorFilters((f) => ({ ...f, make: e.target.value }))
+                }
+              >
+                <option>All</option>
+                <option>Toyota</option>
+                <option>Honda</option>
+                <option>Hyundai</option>
+                {/* Add more as needed */}
+              </select>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <label className="text-sm text-gray-600">Fuel Type:</label>
+              <select
+                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500"
+                value={motorFilters.fuel}
+                onChange={(e) =>
+                  setMotorFilters((f) => ({ ...f, fuel: e.target.value }))
+                }
+              >
+                <option>All</option>
+                <option>Petrol</option>
+                <option>Diesel</option>
+                <option>Electric</option>
+              </select>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <label className="text-sm text-gray-600">Policy Type:</label>
+              <select
+                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500"
+                value={motorFilters.policyType}
+                onChange={(e) =>
+                  setMotorFilters((f) => ({ ...f, policyType: e.target.value }))
+                }
+              >
+                <option>All</option>
+                <option>Comprehensive</option>
+                <option>Third Party</option>
+              </select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <label className="text-sm text-gray-600">Insurance Company:</label>
+              <select
+                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500"
+                value={motorFilters.insurer}
+                onChange={(e) =>
+                  setMotorFilters((f) => ({ ...f, insurer: e.target.value }))
+                }
+              >
+                <option>All</option>
+                <option>Bajaj Allianz</option>
+                <option>HDFC ERGO</option>
+                <option>Saral Bima</option>
+              </select>
+            </div>
           </div>
 
-          <VehicleDataTable />
+          {/* Table container with fixed height and scroll */}
+          <div className="overflow-y-auto" style={{ maxHeight: "500px" }}>
+            <VehicleDataTable filters={motorFilters} />
+          </div>
         </section>
 
         <div className="border-t border-gray-200 my-6"></div>
@@ -126,57 +170,34 @@ const ActuarialData = () => {
                 Competitor and own company health insurance dataset
               </p>
             </div>
-            <button className="flex items-center px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-700 text-sm">
-              <Download className="w-4 h-4 mr-1" />
-              Export
-            </button>
+            {/* Removed Export button here */}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 mb-8">
-            {["Insurer", "State"].map((label) => (
-              <div key={label} className="flex items-center space-x-2">
-                <label className="text-sm text-gray-600">{label}:</label>
-                <select className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500">
-                  <option>All</option>
-                  <option>Option 1</option>
-                  <option>Option 2</option>
-                </select>
-              </div>
-            ))}
-
+            {/* Keep only Insurer slicer for Health */}
             <div className="flex items-center space-x-2">
-              <label className="text-sm text-gray-600">Extraction Date:</label>
-              <input
-                type="date"
-                className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
-              />
+              <label className="text-sm text-gray-600">Insurer:</label>
+              <select
+                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-purple-500"
+                value={healthFilters.insurer}
+                onChange={(e) =>
+                  setHealthFilters((f) => ({ ...f, insurer: e.target.value }))
+                }
+              >
+                <option>All</option>
+                <option>HDFC ERGO</option>
+                <option>Star Health</option>
+                <option>ICICI Lombard</option>
+              </select>
             </div>
 
-            {[
-              { label: "Insured Age", placeholder: "Age" },
-              { label: "Sum Insured", placeholder: "₹" },
-              { label: "IDV", placeholder: "₹" },
-            ].map(({ label, placeholder }) => (
-              <div key={label} className="flex items-center space-x-2">
-                <label className="text-sm text-gray-600">{label}:</label>
-                <div className="flex space-x-1">
-                  <input
-                    type="number"
-                    placeholder={`Min ${placeholder}`}
-                    className="p-2 border border-gray-300 rounded-lg w-20 text-sm focus:ring-2 focus:ring-purple-500"
-                  />
-                  <span className="text-gray-500">-</span>
-                  <input
-                    type="number"
-                    placeholder={`Max ${placeholder}`}
-                    className="p-2 border border-gray-300 rounded-lg w-20 text-sm focus:ring-2 focus:ring-purple-500"
-                  />
-                </div>
-              </div>
-            ))}
+            {/* Removed state, extraction date and range inputs as requested */}
           </div>
 
-          <HealthDataTable />
+          {/* Table container with fixed height and scroll */}
+          <div className="overflow-y-auto" style={{ maxHeight: "500px" }}>
+            <HealthDataTable filters={healthFilters} />
+          </div>
         </section>
       </div>
     </AdminLayout>

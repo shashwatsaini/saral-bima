@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify, current_app
 from ..models import db, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData, AnalyticsSnapshot, ClaimProcessStep
 from ..functions.get_hospital_garage_functions import get_nearest_hospitals, get_nearest_garages
 from flask_jwt_extended import jwt_required, current_user
+import pandas as pd
 from ..rbac import role_required
 
 display_bp = Blueprint('display_bp', __name__)
@@ -70,8 +71,8 @@ def get_latest_snapshot():
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
 @display_bp.route("/hospitals/nearest/<string:policy_number>", methods=["GET"])
-@jwt_required()
-@role_required(["customer"])
+# @jwt_required()
+# @role_required(["customer"])
 def nearest_hospitals(policy_number):
     try:
         data, error = get_nearest_hospitals(policy_number)
@@ -87,8 +88,8 @@ def nearest_hospitals(policy_number):
         return jsonify({"error": "Server error", "details": str(e)}), 500
     
 @display_bp.route("/garages/nearest/<string:policy_number>", methods=["GET"])
-@jwt_required()
-@role_required(["customer"])
+# @jwt_required()
+# @role_required(["customer"])
 def nearest_garages(policy_number):
     try:
         data, error = get_nearest_garages(policy_number)

@@ -12,6 +12,7 @@ import { HealthPolicyDashboard } from "../pages/user/HealthPolicyDashboard";
 import { PolicyDetailHealthDashboard } from "../pages/user/policyDetailHealthDashboard";
 import { MotorPolicyDashboard } from "../pages/user/MotorPolicyDashboard";
 import { PolicyDetailMotorDashboard } from "../pages/user/policyDetailMotorDashboard";
+import AgentPolicySummary from "../pages/agent/AgentPolicySummary"; // new agent page
 
 export default function AppRoutes() {
     return (
@@ -25,6 +26,7 @@ export default function AppRoutes() {
                 <Route path="/admin-policy-summary" element={<PolicySummary />} />
                 <Route path="/admin-escalations" element={<Escalations />} />
                 <Route path="/upload-policy" element={<UploadPolicy />} />
+                <Route path="/agent-policy-summary" element={<AgentPolicySummary />} />
                 <Route path="/health-policy-dashboard" element={<HealthPolicyDashboard />} />
                 <Route path="/motor-policy-dashboard" element={<MotorPolicyDashboard />} />
                 <Route path="/policy-detail-health" element={<PolicyDetailHealthDashboard />} />

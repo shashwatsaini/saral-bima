@@ -1,11 +1,17 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { UserLayout } from '../../layout/UserLayout';
-import { CarFront, Car, Building2, Send, Bot, ShieldCheck, HeartPulse } from 'lucide-react';
+import { CarFront, Car, Building2, Send, Bot, ShieldCheck, HeartPulse, AlertCircle } from 'lucide-react';
+import ReactMarkdown from "react-markdown";
 import { MotorPolicyDetailsCard } from '../../components/MotorPolicyDetailsCard';
 
 export const MotorPolicyDashboard = () => {
   const [policy, setPolicy] = useState(null);
   const [userFirstName, setUserFirstName] = useState("User");
+  const [showEscalationModal, setShowEscalationModal] = useState(false);
+  const [escalationText, setEscalationText] = useState("");
+  const [escalationLoading, setEscalationLoading] = useState(false);
+  const [escalationError, setEscalationError] = useState("");
+  const [escalationSuccess, setEscalationSuccess] = useState(false);
   const ensureArray = (v) => {
     if (!v) return [];
     if (Array.isArray(v)) return v;
@@ -88,9 +94,55 @@ export const MotorPolicyDashboard = () => {
     }
   }, []);
 
+  // Handle escalation submission
+  const submitEscalation = async () => {
+    if (!escalationText.trim()) {
+      setEscalationError("Please describe your issue.");
+      return;
+    }
+    setEscalationLoading(true);
+    setEscalationError("");
+    try {
+      const token = localStorage.getItem("access_token");
+      const userId = localStorage.getItem("user_id");
+      const policyNumber = localStorage.getItem("latest_policy_number") || "unknown";
+      
+      const res = await fetch("http://localhost:5000/api/escalations/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          escalation_text: escalationText,
+          policy_number: policyNumber
+        })
+      });
+      
+      if (!res.ok) {
+        const data = await res.json();
+        setEscalationError(data.error || "Failed to escalate. Please try again.");
+        return;
+      }
+      
+      setEscalationSuccess(true);
+      setEscalationText("");
+      setTimeout(() => {
+        setShowEscalationModal(false);
+        setEscalationSuccess(false);
+      }, 2000);
+    } catch (err) {
+      console.error(err);
+      setEscalationError("Network error. Please try again.");
+    } finally {
+      setEscalationLoading(false);
+    }
+  };
+
   const ChatAssistant = ({ policyNumberProp }) => {
     const [resolvedPolicyNumber, setResolvedPolicyNumber] = useState(policyNumberProp || localStorage.getItem("latest_policy_number") || "");
-    const storageKey = `chat_history_${resolvedPolicyNumber || "latest"}`; // use resolvedPolicyNumber, not undefined var
+    const storageKey = `chat_history_${resolvedPolicyNumber || "latest"}`;
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -185,7 +237,30 @@ export const MotorPolicyDashboard = () => {
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] p-2 rounded ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-gray-800 border border-gray-200"}`}>
-                <div className="whitespace-pre-wrap text-sm">{m.text}</div>
+                {m.role === "user" ? (
+                  <div className="whitespace-pre-wrap text-sm">{m.text}</div>
+                ) : (
+                  <div className="prose prose-sm max-w-none text-sm">
+                    <ReactMarkdown
+                      components={{
+                        p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
+                        strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
+                        em: ({node, ...props}) => <em className="italic" {...props} />,
+                        ul: ({node, ...props}) => <ul className="list-disc list-inside mb-2" {...props} />,
+                        ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-2" {...props} />,
+                        li: ({node, ...props}) => <li className="mb-1" {...props} />,
+                        code: ({node, inline, ...props}) => 
+                          inline ? (
+                            <code className="bg-gray-200 px-1 rounded text-xs" {...props} />
+                          ) : (
+                            <code className="block bg-gray-200 p-2 rounded mb-2 text-xs overflow-x-auto" {...props} />
+                          ),
+                      }}
+                    >
+                      {m.text}
+                    </ReactMarkdown>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -205,146 +280,204 @@ export const MotorPolicyDashboard = () => {
 
   return (
     <UserLayout>
-      <div className="mt-10">
-        <h1 className="text-3xl font-bold text-indigo-700 mb-8">
-          Hello User
+      <div className="mt-10 flex items-center justify-between mb-8">
+        <h1 className="text-3xl font-bold text-indigo-700">
+          Hello {userFirstName}
         </h1>
-        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-6 sm:gap-8 items-stretch h-[72vh]">
+        <button
+          onClick={() => setShowEscalationModal(true)}
+          className="flex items-center gap-2 bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
+        >
+          <AlertCircle className="h-5 w-5" />
+          Contact Support
+        </button>
+      </div>
 
-          <div className="flex flex-col h-[80vh]">
-            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
-              <div className="flex-1 overflow-y-auto">
-                {policy ? (
-                  <MotorPolicyDetailsCard policy={{
-                    PolicyHolderName: policy.PolicyHolderName || "—",
-                    PolicyHolderAddress: policy.PolicyHolderAddress || "—",
-                    VehRegistrationNo: policy.VehRegistrationNo || "—",
-                    VehMake: policy.VehMake || "—",
-                    VehModel: policy.VehModel || "—",
-                    MfgYear: policy.MfgYear || "—",
-                    Fuel: policy.Fuel || "—",
-                    IDV: Number(policy.IDV) || 0,
-                    NCB: policy.NCB || "",
-                    PackageType: policy.PackageType || "",
-                    PolicyStartDate: policy.PolicyStartDate || "",
-                    PolicyEndDate: policy.PolicyEndDate || "",
-                    PremiumAmount: policy.PremiumAmount || 0,
-                    OD_Premium: policy.OD_Premium || 0,
-                    TP_Premium: policy.TP_Premium || 0,
-                    Insurer: policy.Insurer || "",
-                    Coverages: policy.Coverages || []
-                  }} />
-                ) : (
-                  <MotorPolicyDetailsCard policy={{
-                    PolicyHolderName: "Rohit Sharma",
-                    PolicyHolderAddress: "23, Andheri, Mumbai",
-                    PolicyHolderPincode: "560001",
-                    VehRegistrationNo: "KA-05-AB-9876",
-                    VehMake: "Hyundai",
-                    VehModel: "Creta SX",
-                    MfgYear: 2021,
-                    Fuel: "Petrol",
-                    IDV: 1250000,
-                    NCB: "20%",
-                    PackageType: "Comprehensive",
-                    PolicyStartDate: "10 Mar 2024",
-                    PolicyEndDate: "09 Mar 2025",
-                    PremiumAmount: 17450,
-                    OD_Premium: 9000,
-                    TP_Premium: 8450,
-                    Insurer: "Saral Bima Motor Insurance",
-                    Coverages: ["Own Damage Cover","Third Party Liability","Personal Accident Cover (Driver)","Accessories Cover"]
-                  }} />
-                )}
-                <div className="mt-6">
-                  <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
-                    <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                      Claim Registration Process
-                    </h3>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      In case of an accident or damage, inform your insurer immediately.
-                      Provide your policy number, vehicle registration, and damage details.
-                      Upload photos and FIR (if applicable). The surveyor will inspect the
-                      vehicle, and claims are processed within 7 working days.
-                    </p>
-                  </div>
+      {/* Escalation Modal */}
+      {showEscalationModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-xl p-8 w-11/12 sm:w-2/3 md:w-1/2 max-w-md">
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Escalate to Agent</h2>
+            <p className="text-sm text-gray-600 mb-6">
+              Describe your issue and our support team will get back to you shortly.
+            </p>
+            
+            <textarea
+              value={escalationText}
+              onChange={(e) => setEscalationText(e.target.value)}
+              placeholder="Describe your issue or concern..."
+              className="w-full p-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 mb-4 resize-none"
+              rows={5}
+              disabled={escalationLoading || escalationSuccess}
+            />
+            
+            {escalationError && (
+              <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded">
+                {escalationError}
+              </div>
+            )}
+            
+            {escalationSuccess && (
+              <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded">
+                Your case has been escalated. An agent will contact you soon.
+              </div>
+            )}
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowEscalationModal(false)}
+                disabled={escalationLoading}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitEscalation}
+                disabled={escalationLoading || !escalationText.trim()}
+                className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
+              >
+                {escalationLoading ? "Submitting..." : "Submit"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-6 sm:gap-8 items-stretch h-[72vh]">
+
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <div className="flex-1 overflow-y-auto">
+              {policy ? (
+                <MotorPolicyDetailsCard policy={{
+                  PolicyHolderName: policy.PolicyHolderName || "—",
+                  PolicyHolderAddress: policy.PolicyHolderAddress || "—",
+                  VehRegistrationNo: policy.VehRegistrationNo || "—",
+                  VehMake: policy.VehMake || "—",
+                  VehModel: policy.VehModel || "—",
+                  MfgYear: policy.MfgYear || "—",
+                  Fuel: policy.Fuel || "—",
+                  IDV: Number(policy.IDV) || 0,
+                  NCB: policy.NCB || "",
+                  PackageType: policy.PackageType || "",
+                  PolicyStartDate: policy.PolicyStartDate || "",
+                  PolicyEndDate: policy.PolicyEndDate || "",
+                  PremiumAmount: policy.PremiumAmount || 0,
+                  OD_Premium: policy.OD_Premium || 0,
+                  TP_Premium: policy.TP_Premium || 0,
+                  Insurer: policy.Insurer || "",
+                  Coverages: policy.Coverages || []
+                }} />
+              ) : (
+                <MotorPolicyDetailsCard policy={{
+                  PolicyHolderName: "-",
+                  PolicyHolderAddress: "-",
+                  PolicyHolderPincode: "-",
+                  VehRegistrationNo: "-",
+                  VehMake: "-",
+                  VehModel: "-",
+                  MfgYear: "-",
+                  Fuel: "-",
+                  IDV: "-",
+                  NCB: "-",
+                  PackageType: "-",
+                  PolicyStartDate: "-",
+                  PolicyEndDate: "-",
+                  PremiumAmount: "-",
+                  OD_Premium: "-",
+                  TP_Premium: "-",
+                  Insurer: "-",
+                  Coverages: ["-"]
+                }} />
+              )}
+              <div className="mt-6">
+                <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
+                  <h3 className="text-xl font-semibold text-gray-800 mb-2">
+                    Claim Registration Process
+                  </h3>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    In case of an accident or damage, inform your insurer immediately.
+                    Provide your policy number, vehicle registration, and damage details.
+                    Upload photos and FIR (if applicable). The surveyor will inspect the
+                    vehicle, and claims are processed within 7 working days.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="flex flex-col h-[80vh]">
-            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
-              <h3 className="text-xl font-semibold text-gray-800 mb-4">Nearest Garages</h3>
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4">Nearest Garages</h3>
 
-              <div className="overflow-y-auto max-h-[700px] space-y-4">
-                  {[
-                  {
-                      name: "DriveWell Auto Garage",
-                      owner: "Rohit Patil",
-                      email: "rohit@drivewellgarage.in",
-                      city: "Andheri, Mumbai",
-                      pincode: "400053",
-                  },
-                  {
-                      name: "Metro Motors",
-                      owner: "Sneha Deshmukh",
-                      email: "sneha@metromotors.in",
-                      city: "Andheri, Mumbai",
-                      pincode: "400053",
-                  },
-                  {
-                      name: "CarFix Hub",
-                      owner: "Amit Kulkarni",
-                      email: "amit@carfixhub.com",
-                      city: "Andheri, Mumbai",
-                      pincode: "400053",
-                  },
-                  {
-                      name: "AutoCare Works",
-                      owner: "Priya Nair",
-                      email: "priya@autocareworks.in",
-                      city: "Andheri, Mumbai",
-                      pincode: "400053",
-                  },
-                  {
-                      name: "SmartTune Garage",
-                      owner: "Karan Mehta",
-                      email: "karan@smarttune.in",
-                      city: "Andheri, Mumbai",
-                      pincode: "400053",
-                  },
-                  ].map((garage, index) => (
-                  <div
-                      key={index}
-                      className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
-                  >
-                      <h4 className="text-lg font-semibold text-indigo-700">
-                      {garage.name}
-                      </h4>
-                      <p className="text-sm text-gray-700">
-                      <span className="font-medium">Owner:</span> {garage.owner}
-                      </p>
-                      <p className="text-sm text-gray-700">
-                      <span className="font-medium">Email:</span> {garage.email}
-                      </p>
-                      <p className="text-sm text-gray-700">
-                      <span className="font-medium">City:</span> {garage.city}
-                      </p>
-                      <p className="text-sm text-gray-700">
-                      <span className="font-medium">Pincode:</span> {garage.pincode}
-                      </p>
-                  </div>
-                  ))}
+            <div className="overflow-y-auto max-h-[700px] space-y-4">
+              {[
+              {
+                  name: "DriveWell Auto Garage",
+                  owner: "Rohit Patil",
+                  email: "rohit@drivewellgarage.in",
+                  city: "Andheri, Mumbai",
+                  pincode: "400053",
+              },
+              {
+                  name: "Metro Motors",
+                  owner: "Sneha Deshmukh",
+                  email: "sneha@metromotors.in",
+                  city: "Andheri, Mumbai",
+                  pincode: "400053",
+              },
+              {
+                  name: "CarFix Hub",
+                  owner: "Amit Kulkarni",
+                  email: "amit@carfixhub.com",
+                  city: "Andheri, Mumbai",
+                  pincode: "400053",
+              },
+              {
+                  name: "AutoCare Works",
+                  owner: "Priya Nair",
+                  email: "priya@autocareworks.in",
+                  city: "Andheri, Mumbai",
+                  pincode: "400053",
+              },
+              {
+                  name: "SmartTune Garage",
+                  owner: "Karan Mehta",
+                  email: "karan@smarttune.in",
+                  city: "Andheri, Mumbai",
+                  pincode: "400053",
+              },
+              ].map((garage, index) => (
+              <div
+                  key={index}
+                  className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+              >
+                  <h4 className="text-lg font-semibold text-indigo-700">
+                  {garage.name}
+                  </h4>
+                  <p className="text-sm text-gray-700">
+                  <span className="font-medium">Owner:</span> {garage.owner}
+                  </p>
+                  <p className="text-sm text-gray-700">
+                  <span className="font-medium">Email:</span> {garage.email}
+                  </p>
+                  <p className="text-sm text-gray-700">
+                  <span className="font-medium">City:</span> {garage.city}
+                  </p>
+                  <p className="text-sm text-gray-700">
+                  <span className="font-medium">Pincode:</span> {garage.pincode}
+                  </p>
               </div>
+              ))}
             </div>
           </div>
+        </div>
 
-          <div className="flex flex-col h-[80vh]">
-            <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
-              <div className="flex-1 overflow-hidden">
-                <ChatAssistant />
-              </div>
+        <div className="flex flex-col h-[80vh]">
+          <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
+            <div className="flex-1 overflow-hidden">
+              <ChatAssistant />
             </div>
           </div>
         </div>

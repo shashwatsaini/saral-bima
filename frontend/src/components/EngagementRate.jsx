@@ -1,15 +1,30 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
-const engagementData = [
+const EngagementRate = ({ engagement = null }) => {
+  // Default data
+  let engagementData = [
     { name: '1750', users: 1750 },
     { name: '1900', users: 1900 },
     { name: '1600', users: 1600 },
     { name: '2100', users: 2100 },
     { name: '1850', users: 1850 },
-];
+  ];
 
-const EngagementRate = () => {
+  // If analytics engagement data provided, use it
+  if (engagement !== null && engagement !== undefined) {
+    const engagementRate = typeof engagement === 'string' 
+      ? parseFloat(engagement) 
+      : engagement;
+    
+    if (!isNaN(engagementRate)) {
+      // Display engagement rate as a simple bar or metric
+      engagementData = [
+        { name: 'Engagement Rate (%)', users: Math.round(engagementRate * 100) }
+      ];
+    }
+  }
+
   return (
     <div className="h-full flex flex-col">
       <h3 className="text-lg font-semibold text-gray-700">Engagement Rate</h3>

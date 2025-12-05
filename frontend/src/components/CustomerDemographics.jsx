@@ -1,21 +1,44 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
+const CustomerDemographics = ({ data = null }) => {
+  // Parse demographics from analytics data or use defaults
+  let genderData = [
+    { name: 'Male', value: 68, color: '#6A5ACD' },
+    { name: 'Female', value: 32, color: '#BA55D3' },
+  ];
+  let ageData = [
+    { name: '18-30', value: 25 },
+    { name: '31-50', value: 50 },
+    { name: '51+', value: 25 },
+  ];
 
-const genderData = [
-  { name: 'Male', value: 68, color: '#6A5ACD' },
-  { name: 'Female', value: 32, color: '#BA55D3' },
-];
+  // If analytics data provided, try to extract demographics
+  if (data && data.demographics) {
+    try {
+      const demographics = typeof data.demographics === 'string' 
+        ? JSON.parse(data.demographics) 
+        : data.demographics;
+      
+      // Extract gender data if available
+      if (demographics.gender && Array.isArray(demographics.gender)) {
+        genderData = demographics.gender.map((item, idx) => ({
+          ...item,
+          color: idx === 0 ? '#6A5ACD' : '#BA55D3'
+        }));
+      }
+      
+      // Extract age bucket data if available
+      if (demographics.age_buckets && Array.isArray(demographics.age_buckets)) {
+        ageData = demographics.age_buckets;
+      }
+    } catch (e) {
+      console.warn("Failed to parse demographics data", e);
+    }
+  }
 
-const ageData = [
-  { name: '18-30', value: 25 },
-  { name: '31-50', value: 50 },
-  { name: '51+', value: 25 },
-];
+  const ageColors = ['#9370DB', '#6A5ACD', '#BA55D3'];
 
-const ageColors = ['#9370DB', '#6A5ACD', '#BA55D3'];
-
-const CustomerDemographics = () => {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <h3 className="text-lg font-semibold text-gray-700">Customer Demographics</h3>
@@ -71,7 +94,7 @@ const CustomerDemographics = () => {
               className="w-full rounded-t-lg transition-all duration-500 flex justify-center items-end"
               style={{
                 height: `${(group.value / 100) * 100}px`, 
-                backgroundColor: ageColors[index],
+                backgroundColor: ageColors[index % ageColors.length],
               }}
             ></div>
             <p className="mt-2 text-sm text-gray-600">{group.name}</p>

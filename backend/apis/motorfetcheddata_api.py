@@ -49,8 +49,8 @@ def serialize_motor(m: MotorFetchedData):
 # GET /api/motor/              -> list all (with optional query params)
 # GET /api/motor/<int:id>      -> single record
 @motor_bp.route('/all', methods=['GET'])
-@jwt_required()
-@role_required(["customer"])
+# @jwt_required()
+# @role_required(["customer"])
 def list_motor():
     args = request.args
     # optional filters: veh_registration_no, insurer, mfg_year

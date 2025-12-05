@@ -12,7 +12,11 @@ const Sidebar = () => {
   ];
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    // clear the JWTs and user context keys used by this app
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("user_id");
+    localStorage.removeItem("role");
     navigate("/login");
   };
 

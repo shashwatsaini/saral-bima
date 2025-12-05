@@ -24,7 +24,7 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 #need to add RBAC here to diff between existing/new user & agent
 @llm_bp.route("/chatbot", methods=["POST"])
 # @jwt_required()
-@role_required(["customer", "admin", "user"])
+@role_required(["customer", "admin", "user","agent","admin"])
 def chatbot():
     try:
         # print("JWT identity:", get_jwt_identity())
@@ -87,8 +87,23 @@ def chatbot():
                     current_app.logger.warning("Could not parse raw_output into JSON for file %s", filename)
 
             # STORE SUMMARY IN DB
+            try:
+                jwt_identity = get_jwt_identity()
+            except Exception:
+                jwt_identity = None
+            if not jwt_identity:
+                return jsonify({"error": "Authentication required to upload files"}), 401
+
+            try:
+                user_row = User.query.filter_by(user_id=int(jwt_identity)).first()
+            except Exception:
+                user_row = None
+
+            if not user_row:
+                return jsonify({"error": "Authenticated user not found in Users table"}), 401
+
             transaction = Transaction(
-                user_id=user_id,
+                user_id=user_row.user_id,
                 policy_document=file_path,
                 transaction_date=datetime.utcnow()
             )

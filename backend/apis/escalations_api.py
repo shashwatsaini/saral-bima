@@ -6,8 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from flask_jwt_extended import jwt_required, current_user
 from ..rbac import role_required
 from ..models import db, Escalation
+from sqlalchemy import func
+from flask_jwt_extended import jwt_required
+from ..rbac import role_required
 
-from ..models import db, Escalation as Escalations # incorrect name
+from ..models import db, Escalation #as Escalations
 
 escalations_bp = Blueprint('escalations_bp', __name__)
 
@@ -32,18 +35,43 @@ def serialize_model(obj):
 
 # writable columns (exclude primary keys)
 def get_writable_columns():
-    pk_names = {c.name for c in Escalations.__table__.primary_key.columns}
-    return [c.name for c in Escalations.__table__.columns if c.name not in pk_names]
+    pk_names = {c.name for c in Escalation.__table__.primary_key.columns}
+    return [c.name for c in Escalation.__table__.columns if c.name not in pk_names]
+
+# STATS endpoint
+@escalations_bp.route("/stats", methods=["GET"])
+# @jwt_required()
+# @role_required(["admin"])
+def escalation_stats():
+    try:
+        total = db.session.query(func.count(Escalation.escalation_id)).scalar() or 0
+        open_count = db.session.query(func.count(Escalation.escalation_id))\
+            .filter(Escalation.current_status == "Open").scalar() or 0
+        closed_count = db.session.query(func.count(Escalation.escalation_id))\
+            .filter(Escalation.current_status == "Closed").scalar() or 0
+        resolved_count = db.session.query(func.count(Escalation.escalation_id))\
+            .filter(Escalation.current_status == "Resolved").scalar() or 0
+
+        return jsonify({
+            "total_escalations": total,
+            "open_escalations": open_count,
+            "closed_escalations": closed_count,
+            "resolved_escalations": resolved_count
+        }), 200
+
+    except Exception as e:
+        current_app.logger.exception("Error in escalation_stats")
+        return jsonify({"error": "Server error", "details": str(e)}), 500
 
 # LIST (supports filtering by any existing column via query params)
 @escalations_bp.route('/get/all', methods=['GET'])
 def list_escalations():
-    q = Escalations.query
+    q = Escalation.query
     args = request.args
-    columns = {c.name for c in Escalations.__table__.columns}
+    columns = {c.name for c in Escalation.__table__.columns}
     for k, v in args.items():
         if k in columns:
-            q = q.filter(getattr(Escalations, k) == v)
+            q = q.filter(getattr(Escalation, k) == v)
     results = q.all()
     return jsonify([serialize_model(r) for r in results]), 200
 
@@ -80,9 +108,9 @@ def escalation_stats():
 # GET single (assumes integer primary key)
 @escalations_bp.route('/get/<int:eid>', methods=['GET'])
 def get_escalation(eid):
-    obj = Escalations.query.get(eid)
+    obj = Escalation.query.get(eid)
     if not obj:
-        return jsonify({"error": "Escalations record not found"}), 404
+        return jsonify({"error": "Escalation record not found"}), 404
     return jsonify(serialize_model(obj)), 200
 
 # POST create
@@ -96,7 +124,7 @@ def create_escalation():
     data = {k: payload.get(k) for k in writable if k in payload}
 
     # best-effort parsing using column types
-    columns = {c.name: c for c in Escalations.__table__.columns}
+    columns = {c.name: c for c in Escalation.__table__.columns}
     for name, val in list(data.items()):
         if val is None:
             continue
@@ -120,16 +148,16 @@ def create_escalation():
         # otherwise leave as-is
 
     try:
-        obj = Escalations(**data)
+        obj = Escalation(**data)
         db.session.add(obj)
         db.session.commit()
     except IntegrityError as e:
         db.session.rollback()
-        current_app.logger.exception("IntegrityError creating Escalations")
+        current_app.logger.exception("IntegrityError creating Escalation")
         return jsonify({"error": "Database integrity error", "details": str(e.orig)}), 400
     except Exception as e:
         db.session.rollback()
-        current_app.logger.exception("Error creating Escalations")
+        current_app.logger.exception("Error creating Escalation")
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
     return jsonify(serialize_model(obj)), 201
@@ -137,16 +165,16 @@ def create_escalation():
 # PUT/PATCH update (partial allowed)
 @escalations_bp.route('/update/<int:eid>', methods=['PUT', 'PATCH'])
 def update_escalation(eid):
-    obj = Escalations.query.get(eid)
+    obj = Escalation.query.get(eid)
     if not obj:
-        return jsonify({"error": "Escalations record not found"}), 404
+        return jsonify({"error": "Escalation record not found"}), 404
 
     payload = request.get_json()
     if not payload:
         return jsonify({"error": "JSON body required"}), 400
 
     writable = set(get_writable_columns())
-    columns = {c.name: c for c in Escalations.__table__.columns}
+    columns = {c.name: c for c in Escalation.__table__.columns}
 
     for key, val in payload.items():
         if key not in writable:
@@ -182,11 +210,11 @@ def update_escalation(eid):
         db.session.commit()
     except IntegrityError as e:
         db.session.rollback()
-        current_app.logger.exception("IntegrityError updating Escalations")
+        current_app.logger.exception("IntegrityError updating Escalation")
         return jsonify({"error": "Database integrity error", "details": str(e.orig)}), 400
     except Exception as e:
         db.session.rollback()
-        current_app.logger.exception("Error updating Escalations")
+        current_app.logger.exception("Error updating Escalation")
         return jsonify({"error": "Server error", "details": str(e)}), 500
 
     return jsonify(serialize_model(obj)), 200
@@ -194,14 +222,14 @@ def update_escalation(eid):
 # DELETE
 @escalations_bp.route('/delete/<int:eid>', methods=['DELETE'])
 def delete_escalation(eid):
-    obj = Escalations.query.get(eid)
+    obj = Escalation.query.get(eid)
     if not obj:
-        return jsonify({"error": "Escalations record not found"}), 404
+        return jsonify({"error": "Escalation record not found"}), 404
     try:
         db.session.delete(obj)
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        current_app.logger.exception("Error deleting Escalations")
+        current_app.logger.exception("Error deleting Escalation")
         return jsonify({"error": "Server error", "details": str(e)}), 500
     return jsonify({"message": "Deleted"}), 200

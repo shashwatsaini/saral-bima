@@ -1,11 +1,18 @@
 import React, { useEffect, useState, useRef } from "react";
 import { UserLayout } from "../../layout/UserLayout";
-import { Bot, Send, ArrowUpRight, HeartPulse, Car } from "lucide-react";
+import { Bot, Send, ArrowUpRight, HeartPulse, Car, AlertCircle } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { WhatWeOffer } from "../../components/WhatWeOffer";
 
 export const PolicyDetailHealthDashboard = () => {
   const [policyDetails, setPolicyDetails] = useState(null);
   const [userName, setUserName] = useState("User");
+  const [showEscalationModal, setShowEscalationModal] = useState(false);
+  const [escalationText, setEscalationText] = useState("");
+  const [escalationLoading, setEscalationLoading] = useState(false);
+  const [escalationError, setEscalationError] = useState("");
+  const [escalationSuccess, setEscalationSuccess] = useState(false);
+
   const ensureArray = (v) => {
     if (!v) return [];
     if (Array.isArray(v)) return v;
@@ -49,39 +56,70 @@ export const PolicyDetailHealthDashboard = () => {
     } catch (e) {
       console.warn(e);
     }
-    // fallback: keep existing dummy
     setPolicyDetails({
-      insurer: "XYZ areeealts Insurance Co.",
-      policyholderName: "Hareesh Kannan",
-      policyHolderAge: "28",
-      policyHolderGender: "Male",
-      planType: "Family Floater",
-      tenure: "2 Years",
-      startDate: "01 Nov 2023",
-      endDate: "31 Oct 2025",
-      premiumAmount: "₹14,500",
-      sumInsured: "₹10 Lakhs",
-      coverages: [
-        "In-Patient Hospitalization",
-        "Pre and Post Hospitalization",
-        "Daycare Procedures",
-        "Ambulance Cover",
-        "AYUSH Treatment",
-      ],
-      inclusions: [
-        "Cashless treatment at 9,000+ hospitals",
-        "Free annual health checkup",
-        "Maternity cover after 3 years",
-      ],
-      exclusions: [
-        "Cosmetic or plastic surgery",
-        "Intentional self-injury",
-        "War or nuclear events",
-      ],
-      waitingPeriod: "24 months for pre-existing conditions",
-      healthFreebie: "Free teleconsultation + ₹500 wellness cashback",
+      insurer: "NA",
+      policyholderName: "NA",
+      policyHolderAge: "-",
+      policyHolderGender: "-",
+      planType: "-",
+      tenure: "-",
+      startDate: "-",
+      endDate: "-",
+      premiumAmount: "-",
+      sumInsured: "-",
+      coverages: ["-"],
+      inclusions: ["-"],
+      exclusions: ["-"],
+      waitingPeriod: "-",
+      healthFreebie: "-",
     });
   }, []);
+
+  // Handle escalation submission
+  const submitEscalation = async () => {
+    if (!escalationText.trim()) {
+      setEscalationError("Please describe your issue.");
+      return;
+    }
+    setEscalationLoading(true);
+    setEscalationError("");
+    try {
+      const token = localStorage.getItem("access_token");
+      const userId = localStorage.getItem("user_id");
+      const policyNumber = localStorage.getItem("latest_policy_number") || "unknown";
+      
+      const res = await fetch("http://localhost:5000/api/escalations/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          escalation_text: escalationText,
+          policy_number: policyNumber
+        })
+      });
+      
+      if (!res.ok) {
+        const data = await res.json();
+        setEscalationError(data.error || "Failed to escalate. Please try again.");
+        return;
+      }
+      
+      setEscalationSuccess(true);
+      setEscalationText("");
+      setTimeout(() => {
+        setShowEscalationModal(false);
+        setEscalationSuccess(false);
+      }, 2000);
+    } catch (err) {
+      console.error(err);
+      setEscalationError("Network error. Please try again.");
+    } finally {
+      setEscalationLoading(false);
+    }
+  };
 
   const ChatAssistant = ({ policyNumberProp }) => {
     const [resolvedPolicyNumber, setResolvedPolicyNumber] = useState(policyNumberProp || localStorage.getItem("latest_policy_number") || "");
@@ -209,7 +247,30 @@ export const PolicyDetailHealthDashboard = () => {
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] p-2 rounded ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-gray-800 border border-gray-200"}`}>
-                <div className="whitespace-pre-wrap text-sm">{m.text}</div>
+                {m.role === "user" ? (
+                  <div className="whitespace-pre-wrap text-sm">{m.text}</div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    <ReactMarkdown
+                      components={{
+                        p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
+                        strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
+                        em: ({node, ...props}) => <em className="italic" {...props} />,
+                        ul: ({node, ...props}) => <ul className="list-disc list-inside mb-2" {...props} />,
+                        ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-2" {...props} />,
+                        li: ({node, ...props}) => <li className="mb-1" {...props} />,
+                        code: ({node, inline, ...props}) => 
+                          inline ? (
+                            <code className="bg-gray-200 px-1 rounded text-xs" {...props} />
+                          ) : (
+                            <code className="block bg-gray-200 p-2 rounded mb-2 text-xs overflow-x-auto" {...props} />
+                          ),
+                      }}
+                    >
+                      {m.text}
+                    </ReactMarkdown>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -236,8 +297,67 @@ export const PolicyDetailHealthDashboard = () => {
     <UserLayout>
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-indigo-700">Hello {userName}</h1>
-        <WhatWeOffer />
+        <div className="flex gap-3">
+          <WhatWeOffer />
+          <button
+            onClick={() => setShowEscalationModal(true)}
+            className="flex items-center gap-2 bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
+          >
+            <AlertCircle className="h-5 w-5" />
+            Contact Support
+          </button>
+        </div>
       </div>
+
+      {/* Escalation Modal */}
+      {showEscalationModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-xl p-8 w-11/12 sm:w-2/3 md:w-1/2 max-w-md">
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Escalate to Agent</h2>
+            <p className="text-sm text-gray-600 mb-6">
+              Describe your issue and our support team will get back to you shortly.
+            </p>
+            
+            <textarea
+              value={escalationText}
+              onChange={(e) => setEscalationText(e.target.value)}
+              placeholder="Describe your issue or concern..."
+              className="w-full p-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 mb-4 resize-none"
+              rows={5}
+              disabled={escalationLoading || escalationSuccess}
+            />
+            
+            {escalationError && (
+              <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded">
+                {escalationError}
+              </div>
+            )}
+            
+            {escalationSuccess && (
+              <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded">
+                 Your case has been escalated. An agent will contact you soon.
+              </div>
+            )}
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowEscalationModal(false)}
+                disabled={escalationLoading}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitEscalation}
+                disabled={escalationLoading || !escalationText.trim()}
+                className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
+              >
+                {escalationLoading ? "Submitting..." : "Submit"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Grid: fixed consistent height so columns are equal on typical laptop screens */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch h-[80vh]">

@@ -8,14 +8,33 @@ import {
   Legend,
 } from 'recharts';
 
-const policyData = [
-  { name: 'Motor', value: 3200 },
-  { name: 'Health', value: 2000 },
-];
+const PolicyTypesChart = ({ data = null }) => {
+  // Default data
+  let policyData = [
+    { name: 'Motor', value: 3200 },
+    { name: 'Health', value: 2000 },
+  ];
 
-const COLORS = ['#6A5ACD', '#9B8AFB']; 
+  // If analytics data provided, extract policy counts
+  if (data) {
+    try {
+      const counts = typeof data.policy_type_counts === 'string'
+        ? JSON.parse(data.policy_type_counts)
+        : data.policy_type_counts;
+      
+      if (counts && typeof counts === 'object') {
+        policyData = Object.entries(counts).map(([name, value]) => ({
+          name: name.charAt(0).toUpperCase() + name.slice(1),
+          value: Number(value) || 0
+        }));
+      }
+    } catch (e) {
+      console.warn("Failed to parse policy type counts", e);
+    }
+  }
 
-const PolicyTypesChart = () => {
+  const COLORS = ['#6A5ACD', '#9B8AFB']; 
+
   return (
     <div className="h-full flex flex-col">
       <h3 className="text-lg font-semibold text-gray-700">Policy Types</h3>
