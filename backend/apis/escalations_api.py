@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify, current_app
 from decimal import Decimal
 from datetime import date, datetime
+import random
 from sqlalchemy.exc import IntegrityError
 from flask_jwt_extended import jwt_required, current_user
 from ..rbac import role_required
@@ -93,6 +94,17 @@ def create_escalation():
     writable = set(get_writable_columns())
     data = {k: payload.get(k) for k in writable if k in payload}
 
+    # If assigned_to not provided or falsy, assign a random agent id between 1 and 5.
+    # This keeps legacy behavior when callers explicitly provide assigned_to.
+    if ("assigned_to" not in data) or (data.get("assigned_to") in (None, "", [])):
+        data["assigned_to"] = random.randint(1, 5)
+
+    # Ensure creation_date is provided by application for SQLite compatibility
+    # (some SQLite installations don't support server-side now() function)
+    if 'creation_date' not in data or not data.get('creation_date'):
+        # use UTC timestamp object so SQLAlchemy binds correctly
+        data['creation_date'] = datetime.utcnow()
+
     # best-effort parsing using column types
     columns = {c.name: c for c in Escalation.__table__.columns}
     for name, val in list(data.items()):
@@ -105,11 +117,22 @@ def create_escalation():
         # date-like
         if 'date' in t or 'datetime' in t or 'timestamp' in t:
             try:
-                data[name] = datetime.fromisoformat(str(val)).date()
+                # accept datetime objects or ISO strings
+                if isinstance(val, (date, datetime)):
+                    data[name] = val
+                else:
+                    data[name] = datetime.fromisoformat(str(val))
             except Exception:
                 return jsonify({"error": f"{name} must be ISO date string (YYYY-MM-DD)"}), 400
-        # numeric-like
-        elif 'numeric' in t or 'decimal' in t or 'float' in t or 'int' in t or 'integer' in t:
+        # numeric-like: prefer int for integer columns, Decimal for decimals/floats
+        elif 'int' in t or 'integer' in t:
+            try:
+                if not isinstance(val, int):
+                    # convert safely to int
+                    data[name] = int(val)
+            except Exception:
+                return jsonify({"error": f"{name} must be integer"}), 400
+        elif 'numeric' in t or 'decimal' in t or 'float' in t:
             try:
                 if not isinstance(val, (int, float, Decimal)):
                     data[name] = Decimal(str(val))
@@ -164,7 +187,16 @@ def update_escalation(eid):
                 continue
             except Exception:
                 return jsonify({"error": f"{key} must be ISO date string (YYYY-MM-DD)"}), 400
-        if 'numeric' in t or 'decimal' in t or 'float' in t or 'int' in t or 'integer' in t:
+        if 'int' in t or 'integer' in t:
+            try:
+                if not isinstance(val, int):
+                    setattr(obj, key, int(val))
+                else:
+                    setattr(obj, key, val)
+                continue
+            except Exception:
+                return jsonify({"error": f"{key} must be integer"}), 400
+        if 'numeric' in t or 'decimal' in t or 'float' in t:
             try:
                 if not isinstance(val, (int, float, Decimal)):
                     setattr(obj, key, Decimal(str(val)))

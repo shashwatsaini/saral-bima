@@ -165,12 +165,12 @@ const PolicySummaryDisplay = ({ summary }) => {
         <div className="flex flex-col h-full">
             <div className="flex justify-between items-start mb-4">
                 <h2 className="text-xl font-semibold text-gray-700">Policy Summary</h2>
-                <button 
+                {/* <button 
                     onClick={generatePdf} 
                     className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition"
                 >
                     Download PDF
-                </button>
+                </button> */}
             </div>
 
             {isHealth ? (

@@ -70,10 +70,16 @@ def create_health():
     writable = set(get_writable_columns())
     data = {k: payload.get(k) for k in writable if k in payload}
 
-    # Convert lists to JSON strings
-    for key in ['coverages', 'inclusion', 'exclusion', 'health_freebie']:
-        if key in data and isinstance(data[key], list):
-            data[key] = json.dumps(data[key])  # Convert list to JSON string
+    # Convert lists/dicts to JSON strings for known JSON/text fields
+    # fields that may be lists or dicts in incoming payload and need to be stored as JSON/text
+    json_like_keys = ['coverages', 'inclusion', 'exclusion', 'health_freebie', 'waiting_period']
+    for key in json_like_keys:
+        if key in data and isinstance(data[key], (list, dict)):
+            try:
+                data[key] = json.dumps(data[key])
+            except Exception:
+                # fallback: convert to string
+                data[key] = str(data[key])
 
     # best-effort parse by inspecting column types
     columns = {c.name: c for c in HealthFetchedData.__table__.columns}
@@ -131,6 +137,14 @@ def update_health(hid):
     writable = set(get_writable_columns())
     columns = {c.name: c for c in HealthFetchedData.__table__.columns}
 
+    # convert incoming list/dict values for JSON/text-like fields to JSON strings
+    json_like_keys = ['coverages', 'inclusion', 'exclusion', 'health_freebie', 'waiting_period']
+    for key in json_like_keys:
+        if key in payload and isinstance(payload[key], (list, dict)):
+            try:
+                payload[key] = json.dumps(payload[key])
+            except Exception:
+                payload[key] = str(payload[key])
     for key, val in payload.items():
         if key not in writable:
             continue

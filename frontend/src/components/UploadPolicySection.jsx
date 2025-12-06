@@ -165,7 +165,7 @@ const UploadPolicySection = ({ onSummary }) => {
                         }}
                         className="px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
                     >
-                        Download as JSON
+                        Download
                     </a>
                 </div>
             </div>
@@ -174,4 +174,3 @@ const UploadPolicySection = ({ onSummary }) => {
 };
 
 export default UploadPolicySection;
-// ...existing code...

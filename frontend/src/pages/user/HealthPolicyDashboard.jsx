@@ -14,6 +14,9 @@ export const HealthPolicyDashboard = () => {
   const [escalationLoading, setEscalationLoading] = useState(false);
   const [escalationError, setEscalationError] = useState("");
   const [escalationSuccess, setEscalationSuccess] = useState(false);
+  const [nearestHospitals, setNearestHospitals] = useState([]);
+  const [hospitalsLoading, setHospitalsLoading] = useState(false);
+  const [hospitalsError, setHospitalsError] = useState("");
 
   const ensureArray = (v) => {
     if (!v) return [];
@@ -382,8 +385,22 @@ export const HealthPolicyDashboard = () => {
           </div>
 
           <div className="mt-6 bg-white shadow-xl rounded-2xl p-6">
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">{t('claim_registration')}</h3>
-            <p className="text-sm text-gray-600 leading-relaxed">{t('claim_procedure')}</p>
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">Health Claim Registration Procedure</h3>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              Cashless Health Claims Process:
+                1.	Intimate: Inform Tata AIG (app/portal/call 022-64898282) within 24 hrs (emergency) or 48 hrs (planned).
+                2.	Hospitalization: Present your Health Card/Policy & fill the cashless form at the hospital.
+                3.	Pre-authorization: Hospital sends details to TPA/Insurer; they issue an authorization letter.
+                4.	Discharge: Submit all final reports/bills to the hospital.
+                5.	Settlement: Tata AIG settles directly with the hospital
+
+              Reimbursement Health Claims Process:
+                1.	Verify Bills: Check all medical bills for accuracy before signing.
+                2.	Collect Documents: Gather: Claim form, Policy/Card, Doctor's certificate, Hospital discharge card, Original Bills & Receipts, Pharmacy bills, Investigation reports, FIR/MLC (if accident), NEFT details, CKYC form (if more than 1L).
+                3.	Submit: Upload to the Tata AIG portal/app or send documents (within specified timelines, often 30 days post-discharge).
+                4.	Follow-up: Track status online or via customer support
+
+            </p>
           </div>
         </div>
 
