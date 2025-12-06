@@ -13,7 +13,7 @@ import { PolicyDetailHealthDashboard } from "../pages/user/policyDetailHealthDas
 import { MotorPolicyDashboard } from "../pages/user/MotorPolicyDashboard";
 import { PolicyDetailMotorDashboard } from "../pages/user/policyDetailMotorDashboard";
 import AgentPolicySummary from "../pages/agent/AgentPolicySummary"; // new agent page
-import LandingPage from "../components/LandingPage";
+import LandingPage from "../pages/LandingPage";
 
 export default function AppRoutes() {
     return (
