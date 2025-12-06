@@ -63,6 +63,10 @@ class MotorFetchedData(db.Model):
     granular_data_field_id = db.Column(db.BigInteger, primary_key=True)
     policy_start_date = db.Column(db.Date)
     policy_end_date = db.Column(db.Date)
+<<<<<<< Updated upstream
+=======
+    # pincode = db.Column(db.Integer)
+>>>>>>> Stashed changes
     premiumamount = db.Column(db.Numeric(12, 2))
     idv = db.Column(db.Numeric(12, 2))
     coverages = db.Column(db.Text)
@@ -86,6 +90,10 @@ class HealthFetchedData(db.Model):
     granular_data_field_id = db.Column(db.BigInteger, primary_key=True)
     policy_start_date = db.Column(db.Date)
     policy_end_date = db.Column(db.Date)
+<<<<<<< Updated upstream
+=======
+    # pincode = db.Column(db.Integer)
+>>>>>>> Stashed changes
     premiumamount = db.Column(db.Numeric(12, 2))
     suminsured = db.Column(db.Numeric(12, 2))
     coverages = db.Column(db.Text)
