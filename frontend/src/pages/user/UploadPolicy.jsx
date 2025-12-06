@@ -2,21 +2,22 @@ import React, { useRef, useState } from "react";
 import { UploadCloud, Clock } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
 import { UserLayout } from '../../layout/UserLayout';
+import { useTranslation } from "react-i18next";
 
 export const UploadPolicy = () => {
+    const { t } = useTranslation();
     const [policyType, setPolicyType] = useState(""); // "health" or "motor"
     const [file, setFile] = useState(null);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
     const navigate = useNavigate();
-
     const fileInputRef = useRef(null);
 
     // Tag UI and mapping
     const tags = [
-        { label: "Health Insurance", value: "health" },
-        { label: "Motor Insurance", value: "motor" }
+        { label: t("healthInsurance"), value: "health" },
+        { label: t("motorInsurance"), value: "motor" }
     ];
 
     const handleTypeSelect = (type) => {
@@ -28,12 +29,12 @@ export const UploadPolicy = () => {
     const handleFileChange = (e) => {
         const f = e.target.files[0];
         if (f && f.type !== "application/pdf") {
-            setError("Only PDF files are allowed.");
+            setError(t("onlyPdfAllowed"));
             setFile(null);
             return;
         }
         if (f && f.size > 10 * 1024 * 1024) {
-            setError("File size must be less than 10 MB.");
+            setError(t("fileSizeLimit"));
             setFile(null);
             return;
         }
@@ -47,11 +48,11 @@ export const UploadPolicy = () => {
         setResult(null);
 
         if (!policyType) {
-            setError("Please select a policy type.");
+            setError(t("selectPolicyType"));
             return;
         }
         if (!file) {
-            setError("Please select a PDF file to upload.");
+            setError(t("selectPdfFile"));
             return;
         }
 
@@ -60,8 +61,6 @@ export const UploadPolicy = () => {
             const formData = new FormData();
             formData.append("policy_type", policyType);
             formData.append("file", file);
-            // Optionally add user_id if needed:
-            // formData.append("user_id", localStorage.getItem("user_id"));
 
             const userId = localStorage.getItem("user_id");
             if (userId) formData.append("user_id", userId);
@@ -77,15 +76,13 @@ export const UploadPolicy = () => {
             const data = await res.json();
             if (!res.ok) {
                 setError(
-                    (data.error ? `Error: ${data.error}` : "") +
+                    (data.error ? `${t("error")}: ${data.error}` : "") +
                     (data.details ? ` (${data.details})` : "") ||
                     data.message ||
-                    "Upload failed"
+                    t("uploadFailed")
                 );
-                // On API error: keep user on same page (no redirect)
             } else {
                 setResult(data);
-                // Persist summary and routing context for destination pages
                 try {
                     const summary = data.summary;
                     const policyNum = data.policy_number || null;
@@ -94,8 +91,6 @@ export const UploadPolicy = () => {
                         localStorage.setItem("latest_product", policyType);
                         if (policyNum) localStorage.setItem("latest_policy_number", policyNum);
                     }
- 
-                    // decide route — more robust normalization for insurer name
                     let insurerName = "";
                     if (summary) {
                         if (typeof summary === "string") insurerName = summary.toLowerCase();
@@ -108,15 +103,13 @@ export const UploadPolicy = () => {
                         }
                     }
                     const normalized = (insurerName || "").toLowerCase();
-                    // remove non-alphanumeric to match "Saral Bima", "saral-bima", "saralbima" etc.
                     const normalizedAlnum = normalized.replace(/[^a-z0-9]/g, "");
                     const containsSaral = normalizedAlnum.includes("saralbima") || (normalized.includes("saral") && normalized.includes("bima"));
- 
+
                     if (policyType === "health") {
                         if (containsSaral) navigate("/health-policy-dashboard");
                         else navigate("/policy-detail-health");
                     } else if (policyType === "motor") {
-                        // corrected: navigate to motor dashboard for saral motor policies
                         if (containsSaral) navigate("/motor-policy-dashboard");
                         else navigate("/policy-detail-motor");
                     }
@@ -125,16 +118,15 @@ export const UploadPolicy = () => {
                 }
             }
         } catch (err) {
-            setError("Network error");
+            setError(t("networkError"));
         } finally {
             setUploading(false);
         }
     };
 
-    // Custom file input trigger
     const triggerFileInput = () => {
         if (fileInputRef.current) {
-            fileInputRef.current.value = null; // reset so same file can be picked again
+            fileInputRef.current.value = null;
             fileInputRef.current.click();
         }
     };
@@ -147,13 +139,12 @@ export const UploadPolicy = () => {
                     <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-10 text-center border border-gray-100 w-full">
                         <UploadCloud className="h-16 w-16 text-indigo-500 mx-auto mb-4" />
                         <h2 className="text-3xl font-bold text-gray-800 mb-2">
-                            Upload Your Insurance Policy
+                            {t("uploadPolicyTitle")}
                         </h2>
                         <p className="text-gray-500 mb-6">
-                            Get AI-powered summaries in under 3 minutes
+                            {t("aiSummaryTime")}
                         </p>
 
-                        {/* Tag selection UI */}
                         <div className="flex justify-center gap-2 sm:gap-3 flex-wrap mb-8">
                             {tags.map((tag) => (
                                 <span
@@ -172,8 +163,7 @@ export const UploadPolicy = () => {
 
                         <form onSubmit={handleUpload}>
                             <div className="mb-4">
-                                <label className="block mb-2 font-medium">Upload PDF (max 10 MB):</label>
-                                {/* Hidden file input */}
+                                <label className="block mb-2 font-medium">{t("uploadPdfLabel")}</label>
                                 <input
                                     type="file"
                                     accept="application/pdf"
@@ -181,7 +171,6 @@ export const UploadPolicy = () => {
                                     onChange={handleFileChange}
                                     style={{ display: "none" }}
                                 />
-                                {/* Custom upload button */}
                                 <button
                                     type="button"
                                     onClick={triggerFileInput}
@@ -189,12 +178,11 @@ export const UploadPolicy = () => {
                                     style={{ width: "fit-content", minWidth: "120px" }}
                                     disabled={uploading}
                                 >
-                                    Click to Upload
+                                    {t("clickToUpload")}
                                 </button>
-                                {/* Show selected file name */}
                                 {file && (
                                     <div className="text-xs text-gray-600 mt-1 truncate">
-                                        Selected: {file.name}
+                                        {t("selectedFile")}: {file.name}
                                     </div>
                                 )}
                             </div>
@@ -205,9 +193,10 @@ export const UploadPolicy = () => {
                                 className="py-1 px-4 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
                                 style={{ width: "fit-content", minWidth: "80px" }}
                             >
-                                {uploading ? "Uploading..." : "Submit"}
+                                {uploading ? t("uploading") : t("submit")}
                             </button>
                         </form>
+
                         {result && (
                             <div className="mt-6 p-4 bg-green-50 rounded">
                                 <div className="font-semibold text-green-700 mb-2">{result.reply}</div>
@@ -215,7 +204,7 @@ export const UploadPolicy = () => {
                                     <pre className="text-xs bg-gray-100 p-2 rounded overflow-x-auto">{JSON.stringify(result.summary, null, 2)}</pre>
                                 )}
                                 {result.policy_number && (
-                                    <div className="mt-2 text-sm text-gray-700">Policy Number: <span className="font-mono">{result.policy_number}</span></div>
+                                    <div className="mt-2 text-sm text-gray-700">{t("policyNumber")}: <span className="font-mono">{result.policy_number}</span></div>
                                 )}
                             </div>
                         )}
@@ -223,7 +212,7 @@ export const UploadPolicy = () => {
 
                     <div className="flex items-center justify-center gap-2 text-gray-600 mt-6">
                         <Clock className="h-5 w-5" />
-                        <span>Analysis typically completes in 2–3 minutes</span>
+                        <span>{t("analysisTime")}</span>
                     </div>
                 </div>
             </div>

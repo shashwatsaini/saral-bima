@@ -6,7 +6,7 @@ import os
 faq_bp = Blueprint("faq_api", __name__)
 
 
-@faq_bp.route("/", methods=["GET"])
+@faq_bp.route("/get", methods=["GET"])
 def get_all_faqs():
     faqs = FAQ.query.order_by(FAQ.created_at.desc()).all()
 

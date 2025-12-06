@@ -4,13 +4,13 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 const UploadFrequency = ({ uploads = null }) => {
   // Default data
   let uploadData = [
-    { day: '1', uploads: 50 },
-    { day: '5', uploads: 75 },
-    { day: '10', uploads: 60 },
-    { day: '15', uploads: 90 },
-    { day: '20', uploads: 110 },
-    { day: '25', uploads: 80 },
-    { day: '30', uploads: 120 },
+    { day: 'Day 1', uploads: 12 },
+    { day: 'Day 2', uploads: 15 },
+    { day: 'Day 3', uploads: 23 },
+    { day: 'Day 4', uploads: 11 },
+    { day: 'Day 5', uploads: 15 },
+    { day: 'Day 6', uploads: 10 },
+    { day: 'Day 7', uploads: 22 },
   ];
 
   // If analytics data provided, extract uploads
@@ -32,16 +32,18 @@ const UploadFrequency = ({ uploads = null }) => {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex flex-col h-full">
       <h3 className="text-lg font-semibold text-gray-700">Upload Frequency</h3>
-      <p className="text-sm text-gray-500 mb-4">Daily policy document uploads over the last month.</p>
+      <p className="text-sm text-gray-500 mb-3">Daily policy document uploads over the last month.</p>
       
-      <div className="flex-grow h-64"> 
+      {/* make chart container flexible so dashboard grid controls the card height */}
+      <div className="flex-grow min-h-[160px]"> 
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={uploadData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
             <XAxis dataKey="day" axisLine={false} tickLine={false} />
-            <YAxis hide={true} domain={[0, 150]} /> 
+            {/* let Recharts auto-scale the Y axis so charts align visually */}
+            <YAxis hide={true} domain={['dataMin', 'dataMax']} /> 
             
             <Tooltip 
                 contentStyle={{ 

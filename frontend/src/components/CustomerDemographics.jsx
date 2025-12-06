@@ -4,13 +4,13 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 const CustomerDemographics = ({ data = null }) => {
   // Parse demographics from analytics data or use defaults
   let genderData = [
-    { name: 'Male', value: 68, color: '#6A5ACD' },
-    { name: 'Female', value: 32, color: '#BA55D3' },
+    { name: 'Male', value: 8, color: '#6A5ACD' },
+    { name: 'Female', value: 4, color: '#BA55D3' },
   ];
   let ageData = [
-    { name: '18-30', value: 25 },
-    { name: '31-50', value: 50 },
-    { name: '51+', value: 25 },
+    { name: '18-30', value: 2 },
+    { name: '31-50', value: 7 },
+    { name: '51+', value: 9 },
   ];
 
   // If analytics data provided, try to extract demographics

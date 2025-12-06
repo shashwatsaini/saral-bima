@@ -62,12 +62,12 @@ const ActuarialData = () => {
             Extracted competitor and own company policy data for analysis.
           </p>
         </div>
-        <button
+        {/* <button
           onClick={handleLogout}
           className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
         >
           Logout
-        </button>
+        </button> */}
       </div>
 
       <div className="bg-white p-6 rounded-xl shadow-md min-h-[85vh] space-y-12">

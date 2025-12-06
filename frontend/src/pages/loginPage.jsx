@@ -8,7 +8,25 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [faqs, setFaqs] = useState([]); // <-- added
     const navigate = useNavigate();
+
+    // fetch FAQ list on mount (safe-fail)
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch("http://localhost:5000/api/faqs/get");
+                if (!res.ok) return;
+                const data = await res.json();
+                if (mounted && Array.isArray(data)) setFaqs(data);
+            } catch (e) {
+                // ignore, keep faqs empty
+                console.warn("Failed to load FAQs", e);
+            }
+        })();
+        return () => { mounted = false; };
+    }, []);
 
     const submit = async (e) => {
         e.preventDefault();
@@ -115,6 +133,51 @@ export default function LoginPage() {
                     >
                         Forgot Password?
                     </a>
+                </div>
+            </div>
+
+            <div className="flex flex-col md:flex-row justify-between gap-6 lg:gap-8 mt-10 w-full max-w-4xl">
+                {/* FAQ SECTION: fixed height and inner scroll */}
+                <div
+                    className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1"
+                    style={{ minHeight: 240, maxHeight: 240 }}
+                >
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                        FAQ Section
+                    </h3>
+
+                    <div className="text-sm text-gray-500 overflow-y-auto h-full pr-2">
+                        {faqs.length === 0 ? (
+                            <p className="text-sm text-gray-500">No FAQs...</p>
+                        ) : (
+                            <ul className="space-y-3">
+                                {faqs.map((faq) => (
+                                    <li key={faq.id} className="border-b pb-2">
+                                        <p className="font-medium text-gray-800">{faq.question}</p>
+                                        <p className="text-sm text-gray-600">{faq.answer}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+
+                {/* NEWS: match height so visual widths/heights align */}
+                <div
+                    className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1"
+                    style={{ minHeight: 240, maxHeight: 240 }}
+                >
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                        General Insurance News
+                    </h3>
+                    <div className="text-sm text-gray-600 leading-relaxed overflow-y-auto h-full pr-2">
+                        <p>
+                            Stay updated with the latest news in the insurance industry. Learn
+                            about new regulations, tips for staying safe, and how to make the
+                            most of your policies.
+                        </p>
+                        {/* Longer news content will now scroll inside this box */}
+                    </div>
                 </div>
             </div>
 

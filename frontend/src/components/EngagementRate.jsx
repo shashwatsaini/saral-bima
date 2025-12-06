@@ -4,11 +4,10 @@ import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 const EngagementRate = ({ engagement = null }) => {
   // Default data
   let engagementData = [
-    { name: '1750', users: 1750 },
-    { name: '1900', users: 1900 },
-    { name: '1600', users: 1600 },
-    { name: '2100', users: 2100 },
-    { name: '1850', users: 1850 },
+    { name: 'Week1', users: 2 },
+    { name: 'Week2', users:5},
+    { name: 'Week3', users: 8 },
+    { name: 'Week4', users: 15 },
   ];
 
   // If analytics engagement data provided, use it

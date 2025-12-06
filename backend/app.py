@@ -38,24 +38,20 @@ def create_app():
     load_dotenv()
     app = Flask(__name__)
 
-    # Enable CORS for API endpoints during development so browser requests succeed
-    # This allows the frontend dev server (different origin) to call the Flask API.
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     env = os.getenv('FLASK_ENV', 'local')
     app.config.from_object('backend.config.DevelopmentConfig' if env == 'local' else 'backend.config.ProductionConfig')
 
-    # Detect migration commands
     import sys
     is_migration_command = any(cmd in sys.argv for cmd in ["db", "migrate", "upgrade", "downgrade"])
 
-    # Initialize DB + Migrate correctly
     db.init_app(app)
     migrate.init_app(app, db,  directory='backend/migrations')
 
     from backend import models
 
-    # Load blueprints only when NOT migrating
+
     if not is_migration_command:
         register_blueprint(app)
         jwt = JWTManager(app)
@@ -75,7 +71,7 @@ def setup_periodic_tasks(sender, **kwargs):
         name='send renewal reminders'
     )
 
-# New: create_db helper that prefers migrations, falls back to create_all()
+
 import importlib
 import os
 import click
@@ -87,7 +83,6 @@ def create_db(app_instance=None, use_migrations=True):
     Otherwise fall back to models.db.create_all().
     """
     app_ctx = app_instance or app
-    # ensure models are imported so metadata is registered
     importlib.import_module("backend.models")
     from backend import models as backend_models
 
@@ -95,13 +90,11 @@ def create_db(app_instance=None, use_migrations=True):
         migrations_dir = os.path.join(os.path.dirname(__file__), 'migrations')
         if use_migrations and os.path.isdir(migrations_dir):
             try:
-                # perform alembic upgrade to head using flask-migrate
                 from flask_migrate import upgrade as _upgrade
                 _upgrade()
                 print("Database upgraded using migrations.")
                 return
             except Exception as e:
-                # fallback to create_all if migrations fail
                 print("Migrations upgrade failed, falling back to create_all():", e)
 
         backend_models.db.create_all()

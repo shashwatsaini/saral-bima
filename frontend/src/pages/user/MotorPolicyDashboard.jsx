@@ -1,21 +1,27 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UserLayout } from '../../layout/UserLayout';
 import { CarFront, Car, Building2, Send, Bot, ShieldCheck, HeartPulse, AlertCircle } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
 import { MotorPolicyDetailsCard } from '../../components/MotorPolicyDetailsCard';
 
 export const MotorPolicyDashboard = () => {
+  const { t } = useTranslation();
   const [policy, setPolicy] = useState(null);
   const [userFirstName, setUserFirstName] = useState("User");
+  const [nearestGarages, setNearestGarages] = useState([]);
+  const [garagesLoading, setGaragesLoading] = useState(false);
+  const [garagesError, setGaragesError] = useState("");
   const [showEscalationModal, setShowEscalationModal] = useState(false);
   const [escalationText, setEscalationText] = useState("");
   const [escalationLoading, setEscalationLoading] = useState(false);
   const [escalationError, setEscalationError] = useState("");
   const [escalationSuccess, setEscalationSuccess] = useState(false);
+
   const ensureArray = (v) => {
     if (!v) return [];
     if (Array.isArray(v)) return v;
-    try { return JSON.parse(v); } catch { return typeof v === "string" ? v.split(",").map(s=>s.trim()) : [String(v)]; }
+    try { return JSON.parse(v); } catch { return typeof v === "string" ? v.split(",").map(s => s.trim()) : [String(v)]; }
   };
 
   useEffect(() => {
@@ -64,7 +70,7 @@ export const MotorPolicyDashboard = () => {
           if (!res.ok) return;
           const body = await res.json();
           const policies = body.policies || [];
-          const motor = policies.reverse().find(p=>p.product==="motor");
+          const motor = policies.reverse().find(p => p.product === "motor");
           if (motor && motor.raw_details && motor.raw_details.granular_data) {
             const gd = motor.raw_details.granular_data;
             const mapped = {
@@ -94,10 +100,9 @@ export const MotorPolicyDashboard = () => {
     }
   }, []);
 
-  // Handle escalation submission
   const submitEscalation = async () => {
     if (!escalationText.trim()) {
-      setEscalationError("Please describe your issue.");
+      setEscalationError(t("please_describe_issue"));
       return;
     }
     setEscalationLoading(true);
@@ -106,7 +111,6 @@ export const MotorPolicyDashboard = () => {
       const token = localStorage.getItem("access_token");
       const userId = localStorage.getItem("user_id");
       const policyNumber = localStorage.getItem("latest_policy_number") || "unknown";
-      
       const res = await fetch("http://localhost:5000/api/escalations/create", {
         method: "POST",
         headers: {
@@ -119,13 +123,11 @@ export const MotorPolicyDashboard = () => {
           policy_number: policyNumber
         })
       });
-      
       if (!res.ok) {
         const data = await res.json();
-        setEscalationError(data.error || "Failed to escalate. Please try again.");
+        setEscalationError(data.error || t("failed_escalation"));
         return;
       }
-      
       setEscalationSuccess(true);
       setEscalationText("");
       setTimeout(() => {
@@ -134,13 +136,14 @@ export const MotorPolicyDashboard = () => {
       }, 2000);
     } catch (err) {
       console.error(err);
-      setEscalationError("Network error. Please try again.");
+      setEscalationError(t("network_error"));
     } finally {
       setEscalationLoading(false);
     }
   };
 
   const ChatAssistant = ({ policyNumberProp }) => {
+    const { t } = useTranslation();
     const [resolvedPolicyNumber, setResolvedPolicyNumber] = useState(policyNumberProp || localStorage.getItem("latest_policy_number") || "");
     const storageKey = `chat_history_${resolvedPolicyNumber || "latest"}`;
     const [messages, setMessages] = useState([]);
@@ -153,12 +156,12 @@ export const MotorPolicyDashboard = () => {
       try {
         const raw = localStorage.getItem(storageKey);
         if (raw) setMessages(JSON.parse(raw));
-      } catch (e) {}
+      } catch (e) { }
     }, [storageKey]);
 
     useEffect(() => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; }, [messages]);
 
-    const persist = (next) => { try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {} };
+    const persist = (next) => { try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) { } };
 
     const ensurePolicyNumber = async () => {
       if (resolvedPolicyNumber) return resolvedPolicyNumber;
@@ -185,38 +188,34 @@ export const MotorPolicyDashboard = () => {
 
     const sendMessage = async () => {
       const token = localStorage.getItem("access_token");
-      if (!token) { setAuthError("Please login to use the assistant."); return; }
+      if (!token) { setAuthError(t("login_required")); return; }
       setAuthError("");
-
       const text = input.trim(); if (!text) return;
       let policyNumber = resolvedPolicyNumber || localStorage.getItem("latest_policy_number") || "";
       if (!policyNumber) {
         policyNumber = await ensurePolicyNumber();
-        if (!policyNumber) { setAuthError("No associated policy found. Please upload a policy first."); return; }
+        if (!policyNumber) { setAuthError(t("no_policy_found")); return; }
       }
       const userMsg = { role: "user", text, ts: Date.now() };
       const optimistic = [...messages, userMsg];
       setMessages(optimistic); persist(optimistic); setInput(""); setLoading(true);
       try {
         const fd = new FormData(); fd.append("message", text); fd.append("policy_number", policyNumber);
-
         const res = await fetch("http://localhost:5000/api/llm/chatbot", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
-
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem("access_token"); localStorage.removeItem("refresh_token");
-          setAuthError("Session expired. Please login again.");
-          const errMsg = { role: "assistant", text: "Authentication required. Please login.", ts: Date.now() };
+          setAuthError(t("session_expired"));
+          const errMsg = { role: "assistant", text: t("auth_required"), ts: Date.now() };
           const nextErr = [...optimistic, errMsg];
           setMessages(nextErr); persist(nextErr); return;
         }
-
         const data = await res.json();
-        const replyText = (data && data.reply) ? data.reply : (data.message || "No reply from assistant");
+        const replyText = (data && data.reply) ? data.reply : (data.message || t("no_reply"));
         const assistantMsg = { role: "assistant", text: replyText, ts: Date.now() };
         const next = [...optimistic, assistantMsg];
         setMessages(next); persist(next);
       } catch (err) {
-        const errMsg = { role: "assistant", text: "Network or server error. Try again.", ts: Date.now() };
+        const errMsg = { role: "assistant", text: t("network_error"), ts: Date.now() };
         const next = [...optimistic, errMsg];
         setMessages(next); persist(next);
       } finally { setLoading(false); }
@@ -229,11 +228,11 @@ export const MotorPolicyDashboard = () => {
       <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-4 flex flex-col h-full">
         <div className="flex items-center gap-2 mb-3">
           <Bot className="h-5 w-5 text-indigo-600" />
-          <span className="text-gray-700 font-medium text-sm">Chat with AI Assistant</span>
+          <span className="text-gray-700 font-medium text-sm">{t("chat_with_ai")}</span>
         </div>
 
         <div ref={listRef} className="flex-1 overflow-y-auto p-3 bg-gray-50 rounded mb-3 space-y-3 text-sm">
-          {messages.length === 0 && <div className="text-gray-500">Ask about your motor policy — e.g. "What is IDV?"</div>}
+          {messages.length === 0 && <div className="text-gray-500">{t("assistant_placeholder")}</div>}
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] p-2 rounded ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-gray-800 border border-gray-200"}`}>
@@ -243,13 +242,13 @@ export const MotorPolicyDashboard = () => {
                   <div className="prose prose-sm max-w-none text-sm">
                     <ReactMarkdown
                       components={{
-                        p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
-                        strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
-                        em: ({node, ...props}) => <em className="italic" {...props} />,
-                        ul: ({node, ...props}) => <ul className="list-disc list-inside mb-2" {...props} />,
-                        ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-2" {...props} />,
-                        li: ({node, ...props}) => <li className="mb-1" {...props} />,
-                        code: ({node, inline, ...props}) => 
+                        p: ({ node, ...props }) => <p className="mb-2 last:mb-0" {...props} />,
+                        strong: ({ node, ...props }) => <strong className="font-semibold" {...props} />,
+                        em: ({ node, ...props }) => <em className="italic" {...props} />,
+                        ul: ({ node, ...props }) => <ul className="list-disc list-inside mb-2" {...props} />,
+                        ol: ({ node, ...props }) => <ol className="list-decimal list-inside mb-2" {...props} />,
+                        li: ({ node, ...props }) => <li className="mb-1" {...props} />,
+                        code: ({ node, inline, ...props }) =>
                           inline ? (
                             <code className="bg-gray-200 px-1 rounded text-xs" {...props} />
                           ) : (
@@ -269,7 +268,15 @@ export const MotorPolicyDashboard = () => {
         {authError && <div className="text-sm text-red-600 mb-2">{authError}</div>}
 
         <div className="flex items-center gap-2">
-          <textarea value={input} onChange={(e)=>setInput(e.target.value)} onKeyDown={onKeyDown} placeholder={tokenPresent ? "Type your question... (Enter to send)" : "Login required to ask questions"} className="flex-1 resize-none p-2 border rounded focus:ring-indigo-500 focus:border-indigo-500 text-sm" rows={2} disabled={loading || !tokenPresent} />
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={tokenPresent ? t("type_question") : t("login_required")}
+            className="flex-1 resize-none p-2 border rounded focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+            rows={2}
+            disabled={loading || !tokenPresent}
+          />
           <button onClick={sendMessage} disabled={loading || !tokenPresent} className="ml-1 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-sm">
             <Send className="h-4 w-4" />
           </button>
@@ -278,18 +285,73 @@ export const MotorPolicyDashboard = () => {
     );
   };
 
+  // resolve policy number helper (reuse pattern)
+  const ensurePolicyNumberForGarages = async () => {
+    const localPn = localStorage.getItem("latest_policy_number");
+    if (localPn) return localPn;
+    const token = localStorage.getItem("access_token");
+    const userId = localStorage.getItem("user_id");
+    if (!token || !userId) return "";
+    try {
+      const res = await fetch(`http://localhost:5000/api/display/policy/${userId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return "";
+      const body = await res.json();
+      const policies = body.policies || [];
+      if (!policies.length) return "";
+      const latest = policies[policies.length - 1];
+      const pn = latest.policy_number || (latest.raw_details && latest.raw_details.fetched_details && latest.raw_details.fetched_details.policy_number) || "";
+      if (pn) localStorage.setItem("latest_policy_number", pn);
+      return pn;
+    } catch (e) { return ""; }
+  };
+
+  // fetch nearest garages
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setGaragesLoading(true);
+      setGaragesError("");
+      try {
+        const pn = await ensurePolicyNumberForGarages();
+        if (!pn) {
+          setGaragesError("No policy number available");
+          return;
+        }
+        const token = localStorage.getItem("access_token");
+        const res = await fetch(`http://localhost:5000/api/display/garages/nearest/${encodeURIComponent(pn)}`, {
+          headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        });
+        if (!mounted) return;
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({error: res.statusText}));
+          setGaragesError(err.error || err.message || "Failed to load garages");
+          return;
+        }
+        const data = await res.json();
+        setNearestGarages(Array.isArray(data.nearest_garages) ? data.nearest_garages : (data.nearest_garages || []));
+      } catch (e) {
+        if (mounted) setGaragesError("Network error");
+      } finally {
+        if (mounted) setGaragesLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
   return (
     <UserLayout>
       <div className="mt-10 flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-indigo-700">
-          Hello {userFirstName}
+          {t("hello_user", { name: userFirstName })}
         </h1>
         <button
           onClick={() => setShowEscalationModal(true)}
           className="flex items-center gap-2 bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
         >
           <AlertCircle className="h-5 w-5" />
-          Contact Support
+          {t("contact_support")}
         </button>
       </div>
 
@@ -297,31 +359,20 @@ export const MotorPolicyDashboard = () => {
       {showEscalationModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-xl p-8 w-11/12 sm:w-2/3 md:w-1/2 max-w-md">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Escalate to Agent</h2>
-            <p className="text-sm text-gray-600 mb-6">
-              Describe your issue and our support team will get back to you shortly.
-            </p>
-            
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">{t("escalate_to_agent")}</h2>
+            <p className="text-sm text-gray-600 mb-6">{t("escalation_description")}</p>
+
             <textarea
               value={escalationText}
               onChange={(e) => setEscalationText(e.target.value)}
-              placeholder="Describe your issue or concern..."
+              placeholder={t("describe_issue")}
               className="w-full p-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 mb-4 resize-none"
               rows={5}
               disabled={escalationLoading || escalationSuccess}
             />
-            
-            {escalationError && (
-              <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded">
-                {escalationError}
-              </div>
-            )}
-            
-            {escalationSuccess && (
-              <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded">
-                Your case has been escalated. An agent will contact you soon.
-              </div>
-            )}
+
+            {escalationError && <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded">{escalationError}</div>}
+            {escalationSuccess && <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded">{t("escalation_success")}</div>}
 
             <div className="flex gap-3 justify-end">
               <button
@@ -329,14 +380,14 @@ export const MotorPolicyDashboard = () => {
                 disabled={escalationLoading}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {t("cancel")}
               </button>
               <button
                 onClick={submitEscalation}
                 disabled={escalationLoading || !escalationText.trim()}
                 className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
               >
-                {escalationLoading ? "Submitting..." : "Submit"}
+                {escalationLoading ? t("submitting") : t("submit")}
               </button>
             </div>
           </div>
@@ -344,7 +395,7 @@ export const MotorPolicyDashboard = () => {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-6 sm:gap-8 items-stretch h-[72vh]">
-
+        {/* Policy Card + Claim Info */}
         <div className="flex flex-col h-[80vh]">
           <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
             <div className="flex-1 overflow-y-auto">
@@ -393,13 +444,25 @@ export const MotorPolicyDashboard = () => {
               <div className="mt-6">
                 <div className="bg-white shadow-xl shadow-purple-100 rounded-2xl p-6">
                   <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                    Claim Registration Process
+                    Motor Claim Registration Process
                   </h3>
                   <p className="text-sm text-gray-600 leading-relaxed">
-                    In case of an accident or damage, inform your insurer immediately.
-                    Provide your policy number, vehicle registration, and damage details.
-                    Upload photos and FIR (if applicable). The surveyor will inspect the
-                    vehicle, and claims are processed within 7 working days.
+                    1.	Notify the Insurer: Contact your insurance provider and provide details about the accident.
+
+                    2.	Lodge an FIR  (If Third party claim): Essential for third-party damages or severe accidents.
+
+                    3.	Collect Evidence: Photographs and witness statements strengthen your claim.
+
+                    4.	Fill Out the Claim Form: Ensure accuracy in all details.
+
+                    5.	Submit the documents: Provide a copy of the insurance policy, FIR (if applicable), driving licence, Registration Certificate (RC), and completed claim form. For reimbursement claims, submit original repair bills.
+
+                    6.	Vehicle Survey: The insurer's surveyor will assess the extent of the damage.
+
+                    7.	Repair Process: Choose between a cashless claim at a network garage or reimbursement at any garage.
+
+                    8.	Settlement: The insurer either settles directly with the garage or reimburses you upon bill submission.
+
                   </p>
                 </div>
               </div>
@@ -407,73 +470,33 @@ export const MotorPolicyDashboard = () => {
           </div>
         </div>
 
+        {/* Nearest Garages */}
         <div className="flex flex-col h-[80vh]">
           <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Nearest Garages</h3>
-
+            <h3 className="text-xl font-semibold text-gray-800 mb-4">{t("nearest_garages")}</h3>
             <div className="overflow-y-auto max-h-[700px] space-y-4">
-              {[
-              {
-                  name: "DriveWell Auto Garage",
-                  owner: "Rohit Patil",
-                  email: "rohit@drivewellgarage.in",
-                  city: "Andheri, Mumbai",
-                  pincode: "400053",
-              },
-              {
-                  name: "Metro Motors",
-                  owner: "Sneha Deshmukh",
-                  email: "sneha@metromotors.in",
-                  city: "Andheri, Mumbai",
-                  pincode: "400053",
-              },
-              {
-                  name: "CarFix Hub",
-                  owner: "Amit Kulkarni",
-                  email: "amit@carfixhub.com",
-                  city: "Andheri, Mumbai",
-                  pincode: "400053",
-              },
-              {
-                  name: "AutoCare Works",
-                  owner: "Priya Nair",
-                  email: "priya@autocareworks.in",
-                  city: "Andheri, Mumbai",
-                  pincode: "400053",
-              },
-              {
-                  name: "SmartTune Garage",
-                  owner: "Karan Mehta",
-                  email: "karan@smarttune.in",
-                  city: "Andheri, Mumbai",
-                  pincode: "400053",
-              },
-              ].map((garage, index) => (
-              <div
-                  key={index}
-                  className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
-              >
-                  <h4 className="text-lg font-semibold text-indigo-700">
-                  {garage.name}
-                  </h4>
-                  <p className="text-sm text-gray-700">
-                  <span className="font-medium">Owner:</span> {garage.owner}
-                  </p>
-                  <p className="text-sm text-gray-700">
-                  <span className="font-medium">Email:</span> {garage.email}
-                  </p>
-                  <p className="text-sm text-gray-700">
-                  <span className="font-medium">City:</span> {garage.city}
-                  </p>
-                  <p className="text-sm text-gray-700">
-                  <span className="font-medium">Pincode:</span> {garage.pincode}
-                  </p>
-              </div>
-              ))}
+              {garagesLoading ? (
+                <div className="text-sm text-gray-500">Loading garages...</div>
+              ) : garagesError ? (
+                <div className="text-sm text-red-600">{garagesError}</div>
+              ) : nearestGarages.length === 0 ? (
+                <div className="text-sm text-gray-500">No nearby garages found.</div>
+              ) : (
+                nearestGarages.map((g, idx) => (
+                  <div key={idx} className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                    <h4 className="text-lg font-semibold text-indigo-700">{g.name || g.garage_name || `Garage ${idx+1}`}</h4>
+                    <p className="text-sm text-gray-700"><span className="font-medium">Owner:</span> {g.owner || g.garage_owner || "-"}</p>
+                    <p className="text-sm text-gray-700"><span className="font-medium">Email:</span> {g.email || g.garage_owner_mail || "-"}</p>
+                    <p className="text-sm text-gray-700"><span className="font-medium">City:</span> {g.city || g.garage_city || "-"}</p>
+                    <p className="text-sm text-gray-700"><span className="font-medium">Pincode:</span> {g.pincode || g.garage_pincode || "-"}</p>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
 
+        {/* Chat */}
         <div className="flex flex-col h-[80vh]">
           <div className="bg-gradient-to-b from-indigo-50 to-white shadow-xl rounded-2xl p-6 flex flex-col h-full">
             <div className="flex-1 overflow-hidden">

@@ -4,7 +4,7 @@ import AdminLayout from '../../layout/AdminLayout';
 import CustomerDemographics from '../../components/CustomerDemographics';
 import PolicyTypesChart from '../../components/PolicyTypesChart';
 import UploadFrequency from '../../components/UploadFrequency';
-import EngagementRate from '../../components/EngagementRate';
+// import EngagementRate from '../../components/EngagementRate'; // commented out per request
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -68,12 +68,12 @@ const AdminDashboard = () => {
             User Usage Analytics
           </p>
         </div>
-        <button
+        {/* <button
           onClick={handleLogout}
           className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
         >
           Logout
-        </button>
+        </button> */}
       </div>
 
       {loadingAnalytics && (
@@ -82,42 +82,11 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Improved layout: responsive grid with better proportions */}
+      {/* updated layout: top row has two equal cards, bottom has full-width chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 auto-rows-max">
         
-        {/* Top row: Key metrics (1 col span) */}
-        <div className="lg:col-span-3 bg-white p-6 rounded-xl shadow-md min-h-64">
-          {loadingAnalytics ? (
-            <div className="animate-pulse space-y-4">
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-              <div className="h-8 bg-gray-200 rounded w-1/2"></div>
-              <div className="h-4 bg-gray-200 rounded w-full mt-4"></div>
-              <div className="h-6 bg-gray-200 rounded w-1/3"></div>
-            </div>
-          ) : analytics ? (
-            <div className="space-y-6">
-              <div>
-                <div className="text-sm font-medium text-gray-600 mb-1">Total Users</div>
-                <div className="text-3xl font-bold text-indigo-600">{analytics.total_users || 0}</div>
-              </div>
-              <div>
-                <div className="text-sm font-medium text-gray-600 mb-1">Active Users (30d)</div>
-                <div className="text-2xl font-semibold text-gray-800">{analytics.active_users_30d || 0}</div>
-              </div>
-              <div>
-                <div className="text-sm font-medium text-gray-600 mb-1">Engagement Rate</div>
-                <div className="text-2xl font-semibold text-green-600">
-                  {analytics.engagement_rate ? `${(parseFloat(analytics.engagement_rate) * 100).toFixed(2)}%` : 'N/A'}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-gray-500 text-sm">No analytics available</div>
-          )}
-        </div>
-
-        {/* Top row: Policy Types (2 col span) */}
-        <div className="lg:col-span-4 bg-white p-6 rounded-xl shadow-md min-h-64">
+        {/* Policy Types (left, top) */}
+        <div className="lg:col-span-6 bg-white p-6 rounded-xl shadow-md min-h-72">
           {loadingAnalytics ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-pulse text-gray-400">Loading...</div>
@@ -127,7 +96,19 @@ const AdminDashboard = () => {
           )}
         </div>
 
-        {/* Top row: Engagement Rate (2 col span) */}
+        {/* Customer Demographics (right, top) */}
+        <div className="lg:col-span-6 bg-white p-6 rounded-xl shadow-md min-h-72">
+          {loadingAnalytics ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-pulse text-gray-400">Loading...</div>
+            </div>
+          ) : (
+            <CustomerDemographics data={analytics?.demographics} />
+          )}
+        </div>
+
+        {/* EngagementRate removed/commented out - kept here as reference if needed later */}
+        {/*
         <div className="lg:col-span-5 bg-white p-6 rounded-xl shadow-md min-h-64">
           {loadingAnalytics ? (
             <div className="flex items-center justify-center h-64">
@@ -137,26 +118,16 @@ const AdminDashboard = () => {
             <EngagementRate engagement={analytics?.engagement_rate} />
           )}
         </div>
+        */}
 
-        {/* Bottom row: Upload Frequency (full width) */}
-        <div className="lg:col-span-6 bg-white p-6 rounded-xl shadow-md min-h-72">
+        {/* Upload Frequency (full width below) */}
+        <div className="lg:col-span-12 bg-white p-6 rounded-xl shadow-md min-h-72">
           {loadingAnalytics ? (
             <div className="flex items-center justify-center h-72">
               <div className="animate-pulse text-gray-400">Loading...</div>
             </div>
           ) : (
             <UploadFrequency uploads={analytics?.uploads_per_day} />
-          )}
-        </div>
-
-        {/* Bottom row: Customer Demographics (full width) */}
-        <div className="lg:col-span-6 bg-white p-6 rounded-xl shadow-md min-h-72">
-          {loadingAnalytics ? (
-            <div className="flex items-center justify-center h-72">
-              <div className="animate-pulse text-gray-400">Loading...</div>
-            </div>
-          ) : (
-            <CustomerDemographics data={analytics?.demographics} />
           )}
         </div>
 
