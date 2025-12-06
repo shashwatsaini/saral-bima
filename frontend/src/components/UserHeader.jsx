@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Bell, User, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from "react-i18next";
 
 export const UserHeader = () => {
     const navigate = useNavigate();
-    const [language, setLanguage] = useState('English');
+    const { t, i18n } = useTranslation();
+
+    const [language, setLanguage] = useState(i18n.language || "en");
+
+    const handleLanguageChange = (lang) => {
+        setLanguage(lang);
+        i18n.changeLanguage(lang);
+        localStorage.setItem("lang", lang);
+    };
 
     const handleLogout = async () => {
         try {
@@ -25,9 +34,6 @@ export const UserHeader = () => {
             localStorage.removeItem('refresh_token');
             localStorage.removeItem('user_id');
             localStorage.removeItem('role');
-            // optional: clear latest policy context
-            // localStorage.removeItem("latest_summary");
-            // localStorage.removeItem("latest_policy_number");
             navigate('/login');
         }
     };
@@ -46,25 +52,25 @@ export const UserHeader = () => {
                     </span>
                     <input
                         type="text"
-                        placeholder="Search..."
+                        placeholder={t("search")}
                         className="w-full pl-10 pr-4 py-2 rounded-lg bg-indigo-500 placeholder-indigo-100 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white focus:bg-indigo-400 transition"
                         aria-label="Search"
                     />
                 </div>
 
-                {/* Language selector (keeps default as English) */}
+                {/* Language Selector */}
                 <label htmlFor="language-select" className="sr-only">
-                    Select language
+                    {t("language")}
                 </label>
                 <select
                     id="language-select"
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
+                    onChange={(e) => handleLanguageChange(e.target.value)}
                     className="bg-indigo-500 text-white text-sm px-2 py-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-white border border-white/10"
                     aria-label="Language selector"
                 >
-                    <option>English</option>
-                    <option>Hindi</option>
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
                 </select>
 
                 <button
@@ -89,7 +95,7 @@ export const UserHeader = () => {
                     onClick={handleLogout}
                     className="ml-3 bg-white/10 hover:bg-white/20 text-white text-sm py-1 px-3 rounded-lg border border-white/10"
                 >
-                    Logout
+                    {t("logout")}
                 </button>
             </div>
         </header>
