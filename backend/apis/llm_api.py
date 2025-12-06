@@ -144,6 +144,7 @@ def chatbot():
                     granular_data_field_id=granular_id,
                     policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                     policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
+                    pincode=parse_int_safe(summary_json.get("pincode")),
                     premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
                     suminsured=parse_decimal_safe(summary_json.get("suminsured")),
                     coverages=ensure_json_list_field(summary_json.get("coverages")),
@@ -169,6 +170,7 @@ def chatbot():
                     # update fields on existing record
                     existing_motor.policy_start_date = parse_date_safe(summary_json.get("policy_start_date"))
                     existing_motor.policy_end_date = parse_date_safe(summary_json.get("policy_end_date"))
+                    existing_motor.pincode = parse_int_safe(summary_json.get("pincode"))
                     existing_motor.premiumamount = parse_decimal_safe(summary_json.get("premiumamount"))
                     existing_motor.idv = parse_decimal_safe(summary_json.get("idv"))
                     existing_motor.coverages = ensure_json_list_field(summary_json.get("coverages"))
@@ -188,6 +190,7 @@ def chatbot():
                         granular_data_field_id=granular_id,
                         policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                         policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
+                        pincode=parse_int_safe(summary_json.get("pincode")),
                         premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
                         idv=parse_decimal_safe(summary_json.get("idv")),
                         coverages=ensure_json_list_field(summary_json.get("coverages")),
