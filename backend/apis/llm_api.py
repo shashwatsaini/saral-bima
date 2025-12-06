@@ -9,7 +9,7 @@ import dotenv
 from flask import Blueprint, request, jsonify, current_app
 from werkzeug.utils import secure_filename
 from ..models import db, User, Transaction, FetchedDetails, MotorFetchedData, HealthFetchedData
-from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response
+from ..functions.ai_functions import summarize_policy_async, llm_chat_response, extract_json_from_response, translate_text
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from ..rbac import role_required
 
@@ -206,9 +206,21 @@ def chatbot():
 
             db.session.commit()
 
+            # Translate if needed
+            if preferred_language != "en":
+                try:
+                    translated_summary_text = asyncio.run(
+                        translate_text(json.dumps(summary_json, indent=2), "hi")
+                    )
+                    summary_json_translated = translated_summary_text
+                except:
+                    summary_json_translated = summary_json
+            else:
+                summary_json_translated = summary_json
+
             return jsonify({
                 "reply": "Your policy has been summarized successfully!",
-                "summary": summary_json,
+                "summary": summary_json_translated,
                 "policy_number": policy_number
             }), 200
 
@@ -265,7 +277,7 @@ def chatbot():
                 llm_reply = asyncio.run(
                     llm_chat_response(
                         model="mistral-medium-2505",
-                        api_key=os.getenv("MISTRAL_API_KEY1"),
+                        api_key=os.getenv("MISTRAL_API_KEY"),
                         user_query=message,
                         policy_type=fd.product,
                         summary_data=summary_context
@@ -275,18 +287,81 @@ def chatbot():
                 llm_reply = asyncio.run(
                     llm_chat_response(
                         model="mistral-small-2402",
-                        api_key=os.getenv("MISTRAL_API_KEY1"),
+                        api_key=os.getenv("MISTRAL_API_KEY"),
                         user_query=message,
                         policy_type=fd.product,
                         summary_data=summary_context
                     )
                 )
 
+            # Second LLM Call: Validation
+
+            validation_prompt = f"""
+            Your task is to validate an assistant response.
+
+            You are given:
+            1. The insurance policy data (structured JSON).
+            2. The assistant's reply to the user.
+
+            RULES:
+            - The reply MUST strictly concern insurance.
+            - The reply MUST be grounded ONLY in the provided policy data.
+            - If the reply contains speculation, hallucination, unrelated content, or non-insurance info: RETURN ONLY this JSON exactly:
+            {{"valid": false, "error": "The answer is not based on the policy or contains unrelated content."}}
+
+            If the reply is valid and grounded:
+            Return ONLY:
+            {{"valid": true}}
+            """
+
+            validation_input = {
+                "policy_data": summary_context,
+                "assistant_reply": llm_reply
+            }
+
+            try:
+                validation_result = asyncio.run(
+                    llm_chat_response(
+                        model="mistral-small-2402",
+                        api_key=os.getenv("MISTRAL_API_KEY"),
+                        user_query=json.dumps(validation_input),
+                        policy_type=fd.product,
+                        summary_data=summary_context,
+                        system_prompt=validation_prompt
+                    )
+                )
+            except Exception:
+                return jsonify({"error": "Validator failed"}), 500
+
+
+            # Attempt to parse JSON
+            try:
+                validation_json = extract_json_from_response(validation_result)
+            except Exception:
+                return jsonify({"error": "Validator returned invalid format"}), 500
+
+
+            if not validation_json.get("valid", False):
+                return jsonify({
+                    "reply": 'The answer is not based on the policy or contains unrelated content.',
+                    "policy_number": policy_number
+                }), 400
+
+
+            if preferred_language != "en":
+                try:
+                    llm_reply_translated = asyncio.run(
+                        translate_text(llm_reply, "hi")
+                    )
+                except:
+                    llm_reply_translated = llm_reply
+            else:
+                llm_reply_translated = llm_reply
+
             return jsonify({
-                "reply": llm_reply,
+                "reply": llm_reply_translated,
                 "policy_number": policy_number
             }), 200
-            # }, 200)
 
         return jsonify({"error": "No input provided"}), 400
     except Exception as e:

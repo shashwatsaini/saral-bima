@@ -1,4 +1,6 @@
 import os
+import httpx
+import uuid
 import json
 import regex as re
 import asyncio
@@ -92,16 +94,32 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
         }
 
     combined_prompt = f"""
-    You are an expert insurance document parser.
-    Combine and refine the following partial summaries into a single structured JSON
-    for a {policy_type} insurance policy.
+        You are an expert insurance document parser.
 
-    Partial summaries:
-    {summaries}
+        Combine the partial summaries below into a SINGLE structured JSON for a {policy_type} policy.
 
-    Return your answer strictly as JSON matching this schema:
-    {json.dumps(schema, indent=2)}
-    """
+        IMPORTANT FORMAT RULES — FOLLOW STRICTLY:
+        1. The JSON MUST MATCH THE PROVIDED SCHEMA EXACTLY.
+        2. DO NOT create nested objects.
+        3. DO NOT create nested dictionaries inside fields.
+        4. Arrays must contain ONLY plain strings (not objects).
+        5. Each field value must be:
+        - a simple string, OR
+        - a number (if appropriate), OR
+        - a flat list of strings.
+        6. If you don't know a value, return an empty string "".
+        7. For items like waiting_period, suminsured, premiumamount, idv:
+        → Return them as simple strings only.
+        8. NEVER return dictionaries like {{"x": "..."}} — convert them into flat strings instead.
+
+        Here are the partial summaries:
+        {summaries}
+
+        Return ONLY valid JSON. Do NOT include explanations, markdown, or code fences.
+
+        THE REQUIRED SCHEMA:
+        {json.dumps(schema, indent=2)}
+        """
 
     res = await mistral.chat.complete_async(
         model=model,
@@ -206,18 +224,21 @@ def extract_json_from_response(response_text: str):
 #     # For string/text fields
 #     return str(val)
 
-async def llm_chat_response(model, api_key, user_query, policy_type, summary_data):
+async def llm_chat_response(model, api_key, user_query, policy_type, summary_data, system_prompt=None):
     """
     Creates a structured message for the LLM.
     Sends user's question + policy extracted fields + policy type.
     """
 
-    SYSTEM_PROMPT = """
-        You are an insurance expert chatbot.
-        Use ONLY the extracted policy fields provided.
-        If the user asks about something not included, tell them it's not available.
-        Always answer in simple language.
-    """
+    if system_prompt is None:
+        SYSTEM_PROMPT = """
+            You are an insurance expert chatbot.
+            Use ONLY the extracted policy fields provided.
+            If the user asks about something not included, tell them it's not available.
+            Always answer in simple language.
+        """
+    else:
+        SYSTEM_PROMPT = system_prompt
 
     messages = [
         {
@@ -242,3 +263,52 @@ async def llm_chat_response(model, api_key, user_query, policy_type, summary_dat
         )
 
     return completion.choices[0].message.content.strip()
+
+async def translate_text(text, target_lang):
+    """
+    Translate entire JSON-compatible object while preserving structure.
+    Only string values will be translated using Azure Translator.
+    """
+
+    if target_lang == "en":
+        return text  # no translation needed
+
+    key = os.getenv("AZURE_TRANSLATOR_KEY")
+    region = os.getenv("AZURE_TRANSLATOR_REGION")
+    endpoint = os.getenv("AZURE_TRANSLATOR_ENDPOINT", "https://api.cognitive.microsofttranslator.com")
+
+    async def translate_string(s):
+        url = f"{endpoint}/translate?api-version=3.0&to={target_lang}"
+        headers = {
+            "Ocp-Apim-Subscription-Key": key,
+            "Ocp-Apim-Subscription-Region": region,
+            "Content-Type": "application/json",
+            "X-ClientTraceId": str(uuid.uuid4())
+        }
+        body = [{"text": s}]
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(url, headers=headers, json=body)
+            resp.raise_for_status()
+            data = resp.json()
+        return data[0]["translations"][0]["text"]
+
+    # --- Recursive walk ---
+    async def walk(obj):
+        if isinstance(obj, str):
+            return await translate_string(obj)
+        if isinstance(obj, list):
+            return [await walk(item) for item in obj]
+        if isinstance(obj, dict):
+            return {k: await walk(v) for k, v in obj.items()}
+        return obj  # numbers, bools, None stay same
+
+    if isinstance(text, str):
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            return await translate_string(text)
+    else:
+        parsed = text
+
+    return await walk(parsed)
+
