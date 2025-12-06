@@ -13,11 +13,13 @@ import { PolicyDetailHealthDashboard } from "../pages/user/policyDetailHealthDas
 import { MotorPolicyDashboard } from "../pages/user/MotorPolicyDashboard";
 import { PolicyDetailMotorDashboard } from "../pages/user/policyDetailMotorDashboard";
 import AgentPolicySummary from "../pages/agent/AgentPolicySummary"; // new agent page
+import LandingPage from "../components/LandingPage";
 
 export default function AppRoutes() {
     return (
         <BrowserRouter>
             <Routes>
+                <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<SignupPage />} />
                 <Route path="/admin-dashboard" element={<AdminDashboard />} />
