@@ -1,4 +1,6 @@
+import asyncio
 from ..models import FetchedDetails, MotorFetchedData, HealthFetchedData, db
+from ..functions.ai_functions import call_llm_recommendation_async
 from flask import Blueprint, jsonify
 
 recommendation_api = Blueprint("api", __name__)
@@ -96,8 +98,25 @@ def get_recommendation_input(policy_number):
     else:
         return jsonify({"error": "Unsupported product type"}), 400
 
-    llm_output = call_llm_recommendation(payload)       #change with actual function
+    try:
+        llm_output = asyncio.run(call_llm_recommendation_async(
+            model="mistral-medium-2505",
+            payload=payload
+        ))
+    except:
+        llm_output = asyncio.run(call_llm_recommendation_async(
+            model="mistral-small-2402",
+            payload=payload
+        ))
 
-    return jsonify({
-        "llm_recommendation": llm_output
-    }), 200
+    parsed = {
+        "recommendation": llm_output.get("recommendation"),
+        "rule_applied": llm_output.get("rule_applied"),
+        "confidence": llm_output.get("confidence"),
+        "notes": llm_output.get("notes"),
+        "reason": llm_output.get("policy_type_reason"),
+        "customer_id": llm_output.get("customer_id"),
+        "vehicle_segment": llm_output.get("inferred_vehicle_segment")
+    }
+
+    return jsonify(parsed), 200

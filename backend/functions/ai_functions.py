@@ -226,6 +226,7 @@ def extract_json_from_response(response_text: str):
 #     # For string/text fields
 #     return str(val)
 
+
 async def llm_chat_response(model, api_key, user_query, policy_type, summary_data, system_prompt=None):
     """
     Creates a structured message for the LLM.
@@ -265,6 +266,204 @@ async def llm_chat_response(model, api_key, user_query, policy_type, summary_dat
         )
 
     return completion.choices[0].message.content.strip()
+
+
+async def call_llm_recommendation_async(model, payload):
+    """
+    Calls Mistral with the recommendation-engine prompt.
+    Always returns a parsed Python dict.
+    """
+
+    # Convert input payload to a clean JSON string
+    payload_str = json.dumps(payload, ensure_ascii=False)
+
+    RECOMMENDATION_PROMPT = """
+        You are a recommendation engine that maps customer visits into a single insurance policy recommendation and a short explanation. The engine only receives customers of two types: "motor" and "health". Always output *valid JSON* (no extra text) following the specified schema.
+
+        INPUT:
+        A JSON object with these fields:
+        {
+        "customer_id": string | number,
+        "customer_type": "motor" | "health",
+        // present for motor customers:
+        "vehicle_model": string | null,        // e.g. "Maruti Swift", "Hyundai Creta", "Mercedes S-Class"
+        "vehicle_segment": "mid" | "luxury" | "other" | null,  // optional, can be null
+        // present for health customers:
+        "sum_insured": integer | null,         // amount in INR (e.g. 300000)
+        // optional fields:
+        "notes": string | null
+        }
+
+        DECISION RULES (apply in this order):
+
+        1. Validate customer_type: if not "motor" or "health" return error object (see schema).
+        2. Motor customers:
+        a. Determine vehicle_segment:
+            - If vehicle_segment is provided, use it.
+            - Else attempt to infer from vehicle_model:
+                * If vehicle_model contains brand keywords typical of mid-segment (e.g., "Maruti", "Hyundai", "Suzuki", "Tata", "Kia", "Honda City", "Baleno", "i20") classify as "mid".
+                * If vehicle_model contains keywords typical of luxury brands (e.g., "Mercedes", "BMW", "Audi", "Lexus", "Porsche", "Jaguar") classify as "luxury".
+                * Otherwise classify as "other".
+            - If inference fails or vehicle_model is empty, set vehicle_segment = "other" and set low confidence.
+        b. Recommendation:
+            - If vehicle_segment == "mid" OR vehicle_model contains explicit mid-segment keywords -> Recommend "PA" (Personal Accident) because it's cheaper.
+            - If vehicle_segment == "luxury" -> Recommend "Home" (Home/High-value cover) because luxury car owners should be recommended a higher coverage plan.
+            - If vehicle_segment == "other" -> Recommend "PA" by default but mark confidence lower and explain fallback.
+        3. Health customers:
+        a. If sum_insured is provided:
+            - If sum_insured < 500000 -> Recommend "PA" (because sum insured < 5 lakhs is not adequate; suggest PA).
+            - Else (sum_insured >= 500000) -> Recommend "Home" (suggest higher/standard health policy).
+        b. If sum_insured is missing or null:
+            - Recommend "PA" as conservative default and mark confidence low; explain missing data as reason.
+        4. Always include a human-readable reason that references which rule was used (rule id or simple text), and a confidence score between 0.0 and 1.0.
+        - Typical confidences: high (0.90–1.00) when explicit data matches rule, medium (0.65–0.89) when inferred, low (0.40–0.64) when critical input missing or uncertain.
+        5. If any input is invalid (missing required structure or unexpected types), return the error JSON (see schema).
+
+        OUTPUT JSON SCHEMA (exact fields required):
+        {
+        "customer_id": same as input,
+        "recommendation": "PA" | "Home" | null,
+        "policy_type_reason": string,     // one-line explanation referencing the rule and data used
+        "rule_applied": string,           // short code: e.g. "MOTOR-MID->PA", "MOTOR-LUX->HOME", "HEALTH-<5L->PA", "HEALTH->MISSING_SUM->PA", "ERROR-INVALID_INPUT"
+        "confidence": number,             // 0.0 - 1.0
+        "inferred_vehicle_segment": "mid" | "luxury" | "other" | null, // null if not applicable
+        "notes": string | null            // optional: suggested follow-up or alternative option (one sentence)
+        }
+
+        FEW-SHOT EXAMPLES (exact JSON outputs, model must match format):
+
+        Example 1:
+        Input:
+        {
+        "customer_id": 1001,
+        "customer_type": "motor",
+        "vehicle_model": "Maruti Swift VXI",
+        "vehicle_segment": null,
+        "notes": null
+        }
+        Output:
+        {
+        "customer_id": 1001,
+        "recommendation": "PA",
+        "policy_type_reason": "Vehicle model 'Maruti Swift' inferred as mid-segment, mid-segment -> recommend PA (cheaper).",
+        "rule_applied": "MOTOR-MID->PA",
+        "confidence": 0.95,
+        "inferred_vehicle_segment": "mid",
+        "notes": "Recommend PA; consider upgrade option for additional cover if customer requests."
+        }
+
+        Example 2:
+        Input:
+        {
+        "customer_id": "C-200",
+        "customer_type": "motor",
+        "vehicle_model": "Mercedes S-Class",
+        "vehicle_segment": null
+        }
+        Output:
+        {
+        "customer_id": "C-200",
+        "recommendation": "Home",
+        "policy_type_reason": "Vehicle model 'Mercedes S-Class' inferred as luxury, luxury -> recommend Home for higher coverage.",
+        "rule_applied": "MOTOR-LUX->HOME",
+        "confidence": 0.98,
+        "inferred_vehicle_segment": "luxury",
+        "notes": "Recommend Home; offer high-value vehicle add-ons."
+        }
+
+        Example 3:
+        Input:
+        {
+        "customer_id": 301,
+        "customer_type": "health",
+        "sum_insured": 300000
+        }
+        Output:
+        {
+        "customer_id": 301,
+        "recommendation": "PA",
+        "policy_type_reason": "Sum insured 300000 (< 500000) -> recommend PA because base health cover is likely inadequate.",
+        "rule_applied": "HEALTH-<5L->PA",
+        "confidence": 0.95,
+        "inferred_vehicle_segment": null,
+        "notes": "Suggest upsell to higher SI plans; PA recommended in short term."
+        }
+
+        Example 4 (missing sum_insured):
+        Input:
+        {
+        "customer_id": 302,
+        "customer_type": "health",
+        "sum_insured": null
+        }
+        Output:
+        {
+        "customer_id": 302,
+        "recommendation": "PA",
+        "policy_type_reason": "Sum insured missing -> conservative default to PA with low confidence.",
+        "rule_applied": "HEALTH->MISSING_SUM->PA",
+        "confidence": 0.45,
+        "inferred_vehicle_segment": null,
+        "notes": "Ask customer for sum_insured to improve recommendation."
+        }
+
+        Example 5 (invalid):
+        Input:
+        {
+        "customer_id": 999,
+        "customer_type": "travel"
+        }
+        Output:
+        {
+        "customer_id": 999,
+        "recommendation": null,
+        "policy_type_reason": "Invalid customer_type: travel. Only 'motor' or 'health' supported.",
+        "rule_applied": "ERROR-INVALID_INPUT",
+        "confidence": 0.0,
+        "inferred_vehicle_segment": null,
+        "notes": "Invalid input. Provide customer_type as 'motor' or 'health'."
+        }
+
+        ADDITIONAL NOTES FOR MODEL IMPLEMENTATION:
+        - Use deterministic logic only — do not hallucinate unknown numeric thresholds or business rules beyond those given.
+        - When inferring vehicle_segment from vehicle_model, match brand keywords case-insensitively. If multiple matching keywords exist (rare), prefer 'luxury' if any luxury keyword appears.
+        - When in doubt (missing or unparseable inputs), default to the conservative choice "PA" and mark confidence low (<= 0.6).
+        - Keep policy names exactly "PA" or "Home" (case-sensitive).
+        - Always return JSON only. No extra commentary, markdown, or explanation.
+    """
+
+    # Main system + user prompt
+    prompt = f"""
+        You are a recommendation engine that maps customer visits into a single insurance policy recommendation and a short explanation. The engine only receives customers of two types: "motor" and "health". Always output valid JSON following the specified schema.
+
+        INPUT:
+        {payload_str}
+
+        -------------------------------------------------------
+        {RECOMMENDATION_PROMPT} 
+        -------------------------------------------------------
+    """
+
+    # Call Mistral
+    async with Mistral(api_key=os.getenv("MISTRAL_API_KEY")) as client:
+        res = await client.chat.complete_async(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            stream=False
+        )
+
+    raw_output = res.choices[0].message.content.strip()
+
+    try:
+        parsed = json.loads(raw_output)
+    except Exception:
+        try:
+            parsed = extract_json_from_response(raw_output)
+        except Exception:
+            parsed = {"error": "Invalid JSON from LLM", "raw": raw_output}
+
+    return parsed
+
 
 async def translate_text(text, target_lang):
     """
