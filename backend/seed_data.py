@@ -84,33 +84,33 @@ def seed_all(app):
                     db.session.add(FetchedDetails(**fd))
             db.session.commit()
 
-            # MOTOR FETCHED DATA
-            motors = [
-                {"granular_data_field_id":10001,"policy_start_date":datetime(2025,1,1).date(),"policy_end_date":datetime(2025,12,31).date(),"premiumamount":12000.5,"idv":350000,"coverages":"OD,TP,PA,RSA,RTI","insurer":"Bajaj General","od_premium":9000,"tp_premium":3000.5,"veh_registration_no":"MH12AB1234","mfg_year":2018,"veh_make":"Maruti","veh_model":"Swift","policy_holder_name":"Meera Singh","policyholder_address":"Mumbai","policyholder_pincode":"400001","fuel":"Petrol","ncb":20,"package_type":"Comprehensive"},
-                {"granular_data_field_id":10002,"policy_start_date":datetime(2025,6,1).date(),"policy_end_date":datetime(2026,5,31).date(),"premiumamount":15000,"idv":450000,"coverages":"OD,TP,ZD,Engine_secure","insurer":"ICICI Lombard","od_premium":11000,"tp_premium":4000,"veh_registration_no":"DL3CAB1111","mfg_year":2020,"veh_make":"Hyundai","veh_model":"i20","policy_holder_name":"Vikram Rao","policyholder_address":"Delhi","policyholder_pincode":"110001","fuel":"Diesel","ncb":25,"package_type":"Comprehensive"},
-                {"granular_data_field_id":10003,"policy_start_date":datetime(2024,11,15).date(),"policy_end_date":datetime(2025,11,14).date(),"premiumamount":8000.75,"idv":200000,"coverages":"OD,ZD,RTI","insurer":"Tata AIG","od_premium":8000.75,"tp_premium":0,"veh_registration_no":"GJ5XY9999","mfg_year":2015,"veh_make":"Toyota","veh_model":"Etios","policy_holder_name":"Ravi Kumar","policyholder_address":"Ahmedabad","policyholder_pincode":"380001","fuel":"Petrol","ncb":0,"package_type":"Standalone OD"},
-                {"granular_data_field_id":10004,"policy_start_date":datetime(2025,3,1).date(),"policy_end_date":datetime(2026,2,28).date(),"premiumamount":22000,"idv":750000,"coverages":"OD,TP,PA,ZeroDep","insurer":"HDFC ERGO","od_premium":17000,"tp_premium":5000,"veh_registration_no":"KA01ZZ1111","mfg_year":2021,"veh_make":"Kia","veh_model":"Seltos","policy_holder_name":"Asha Patel","policyholder_address":"Bengaluru","policyholder_pincode":"560001","fuel":"Petrol","ncb":30,"package_type":"Comprehensive"},
-                {"granular_data_field_id":10005,"policy_start_date":datetime(2025,9,10).date(),"policy_end_date":datetime(2026,9,9).date(),"premiumamount":5000,"idv":120000,"coverages":"TP","insurer":"New India","od_premium":0,"tp_premium":5000,"veh_registration_no":"MH14CD4444","mfg_year":2012,"veh_make":"Honda","veh_model":"City","policy_holder_name":"Nidhi Verma","policyholder_address":"Pune","policyholder_pincode":"411001","fuel":"Petrol","ncb":0,"package_type":"Third-Party"},
-            ]
-            for m in motors:
-                existing = MotorFetchedData.query.get(m["granular_data_field_id"])
-                if not existing:
-                    db.session.add(MotorFetchedData(**m))
-            db.session.commit()
+            # # MOTOR FETCHED DATA
+            # motors = [
+            #     {"granular_data_field_id":10001,"policy_start_date":datetime(2025,1,1).date(),"policy_end_date":datetime(2025,12,31).date(),"premiumamount":12000.5,"idv":350000,"coverages":"OD,TP,PA,RSA,RTI","insurer":"Bajaj General","od_premium":9000,"tp_premium":3000.5,"veh_registration_no":"MH12AB1234","mfg_year":2018,"veh_make":"Maruti","veh_model":"Swift","policy_holder_name":"Meera Singh","policyholder_address":"Mumbai","policyholder_pincode":"400001","fuel":"Petrol","ncb":20,"package_type":"Comprehensive"},
+            #     {"granular_data_field_id":10002,"policy_start_date":datetime(2025,6,1).date(),"policy_end_date":datetime(2026,5,31).date(),"premiumamount":15000,"idv":450000,"coverages":"OD,TP,ZD,Engine_secure","insurer":"ICICI Lombard","od_premium":11000,"tp_premium":4000,"veh_registration_no":"DL3CAB1111","mfg_year":2020,"veh_make":"Hyundai","veh_model":"i20","policy_holder_name":"Vikram Rao","policyholder_address":"Delhi","policyholder_pincode":"110001","fuel":"Diesel","ncb":25,"package_type":"Comprehensive"},
+            #     {"granular_data_field_id":10003,"policy_start_date":datetime(2024,11,15).date(),"policy_end_date":datetime(2025,11,14).date(),"premiumamount":8000.75,"idv":200000,"coverages":"OD,ZD,RTI","insurer":"Tata AIG","od_premium":8000.75,"tp_premium":0,"veh_registration_no":"GJ5XY9999","mfg_year":2015,"veh_make":"Toyota","veh_model":"Etios","policy_holder_name":"Ravi Kumar","policyholder_address":"Ahmedabad","policyholder_pincode":"380001","fuel":"Petrol","ncb":0,"package_type":"Standalone OD"},
+            #     {"granular_data_field_id":10004,"policy_start_date":datetime(2025,3,1).date(),"policy_end_date":datetime(2026,2,28).date(),"premiumamount":22000,"idv":750000,"coverages":"OD,TP,PA,ZeroDep","insurer":"HDFC ERGO","od_premium":17000,"tp_premium":5000,"veh_registration_no":"KA01ZZ1111","mfg_year":2021,"veh_make":"Kia","veh_model":"Seltos","policy_holder_name":"Asha Patel","policyholder_address":"Bengaluru","policyholder_pincode":"560001","fuel":"Petrol","ncb":30,"package_type":"Comprehensive"},
+            #     {"granular_data_field_id":10005,"policy_start_date":datetime(2025,9,10).date(),"policy_end_date":datetime(2026,9,9).date(),"premiumamount":5000,"idv":120000,"coverages":"TP","insurer":"New India","od_premium":0,"tp_premium":5000,"veh_registration_no":"MH14CD4444","mfg_year":2012,"veh_make":"Honda","veh_model":"City","policy_holder_name":"Nidhi Verma","policyholder_address":"Pune","policyholder_pincode":"411001","fuel":"Petrol","ncb":0,"package_type":"Third-Party"},
+            # ]
+            # for m in motors:
+            #     existing = MotorFetchedData.query.get(m["granular_data_field_id"])
+            #     if not existing:
+            #         db.session.add(MotorFetchedData(**m))
+            # db.session.commit()
 
             # HEALTH FETCHED DATA
-            healths = [
-                {"granular_data_field_id":20001,"policy_start_date":datetime(2025,4,1).date(),"policy_end_date":datetime(2026,3,31).date(),"premiumamount":18000,"suminsured":500000,"coverages":"Hospitalization,OPD","waiting_period":"24 months","policyholder_name":"Meera Singh","policyholder_age":34,"policyholder_gender":"F","policyholder_address":"Mumbai","policyholder_pincode":"400001","plan_type":"Family","policy_tenure":1,"insurer":"Max Bupa","inclusion":"Maternity cover","exclusion":"Pre-existing conditions"},
-                {"granular_data_field_id":20002,"policy_start_date":datetime(2025,2,1).date(),"policy_end_date":datetime(2026,1,31).date(),"premiumamount":9500.5,"suminsured":300000,"coverages":"Hospitalization","waiting_period":"12 months","policyholder_name":"Vikram Rao","policyholder_age":29,"policyholder_gender":"M","policyholder_address":"Delhi","policyholder_pincode":"110001","plan_type":"Individual","policy_tenure":1,"insurer":"Star Health","inclusion":"Ambulance","exclusion":"Dental"},
-                {"granular_data_field_id":20003,"policy_start_date":datetime(2024,7,1).date(),"policy_end_date":datetime(2025,6,30).date(),"premiumamount":12000,"suminsured":400000,"coverages":"Hospitalization,Daycare","waiting_period":"18 months","policyholder_name":"Ravi Kumar","policyholder_age":41,"policyholder_gender":"M","policyholder_address":"Ahmedabad","policyholder_pincode":"380001","plan_type":"Senior","policy_tenure":1,"insurer":"Religare","inclusion":"Health check","exclusion":"Cosmetic"},
-                {"granular_data_field_id":20004,"policy_start_date":datetime(2025,9,1).date(),"policy_end_date":datetime(2026,8,31).date(),"premiumamount":25000,"suminsured":1000000,"coverages":"Comprehensive","waiting_period":"24 months","policyholder_name":"Asha Patel","policyholder_age":46,"policyholder_gender":"F","policyholder_address":"Bengaluru","policyholder_pincode":"560001","plan_type":"Family Floater","policy_tenure":1,"insurer":"HDFC ERGO","inclusion":"Maternity","exclusion":"Substance abuse"},
-                {"granular_data_field_id":20005,"policy_start_date":datetime(2025,11,1).date(),"policy_end_date":datetime(2026,10,31).date(),"premiumamount":7000,"suminsured":200000,"coverages":"Hospitalization","waiting_period":"6 months","policyholder_name":"Nidhi Verma","policyholder_age":31,"policyholder_gender":"F","policyholder_address":"Pune","policyholder_pincode":"411001","plan_type":"Individual","policy_tenure":1,"insurer":"Bajaj Allianz","inclusion":"OPD","exclusion":"Cosmetic"},
-            ]
-            for h in healths:
-                existing = HealthFetchedData.query.get(h["granular_data_field_id"])
-                if not existing:
-                    db.session.add(HealthFetchedData(**h))
-            db.session.commit()
+            # healths = [
+            #     {"granular_data_field_id":20001,"policy_start_date":datetime(2025,4,1).date(),"policy_end_date":datetime(2026,3,31).date(),"premiumamount":18000,"suminsured":500000,"coverages":"Hospitalization,OPD","waiting_period":"24 months","policyholder_name":"Meera Singh","policyholder_age":34,"policyholder_gender":"F","policyholder_address":"Mumbai","policyholder_pincode":"400001","plan_type":"Family","policy_tenure":1,"insurer":"Max Bupa","inclusion":"Maternity cover","exclusion":"Pre-existing conditions"},
+            #     {"granular_data_field_id":20002,"policy_start_date":datetime(2025,2,1).date(),"policy_end_date":datetime(2026,1,31).date(),"premiumamount":9500.5,"suminsured":300000,"coverages":"Hospitalization","waiting_period":"12 months","policyholder_name":"Vikram Rao","policyholder_age":29,"policyholder_gender":"M","policyholder_address":"Delhi","policyholder_pincode":"110001","plan_type":"Individual","policy_tenure":1,"insurer":"Star Health","inclusion":"Ambulance","exclusion":"Dental"},
+            #     {"granular_data_field_id":20003,"policy_start_date":datetime(2024,7,1).date(),"policy_end_date":datetime(2025,6,30).date(),"premiumamount":12000,"suminsured":400000,"coverages":"Hospitalization,Daycare","waiting_period":"18 months","policyholder_name":"Ravi Kumar","policyholder_age":41,"policyholder_gender":"M","policyholder_address":"Ahmedabad","policyholder_pincode":"380001","plan_type":"Senior","policy_tenure":1,"insurer":"Religare","inclusion":"Health check","exclusion":"Cosmetic"},
+            #     {"granular_data_field_id":20004,"policy_start_date":datetime(2025,9,1).date(),"policy_end_date":datetime(2026,8,31).date(),"premiumamount":25000,"suminsured":1000000,"coverages":"Comprehensive","waiting_period":"24 months","policyholder_name":"Asha Patel","policyholder_age":46,"policyholder_gender":"F","policyholder_address":"Bengaluru","policyholder_pincode":"560001","plan_type":"Family Floater","policy_tenure":1,"insurer":"HDFC ERGO","inclusion":"Maternity","exclusion":"Substance abuse"},
+            #     {"granular_data_field_id":20005,"policy_start_date":datetime(2025,11,1).date(),"policy_end_date":datetime(2026,10,31).date(),"premiumamount":7000,"suminsured":200000,"coverages":"Hospitalization","waiting_period":"6 months","policyholder_name":"Nidhi Verma","policyholder_age":31,"policyholder_gender":"F","policyholder_address":"Pune","policyholder_pincode":"411001","plan_type":"Individual","policy_tenure":1,"insurer":"Bajaj Allianz","inclusion":"OPD","exclusion":"Cosmetic"},
+            # ]
+            # for h in healths:
+            #     existing = HealthFetchedData.query.get(h["granular_data_field_id"])
+            #     if not existing:
+            #         db.session.add(HealthFetchedData(**h))
+            # db.session.commit()
 
             # ESCALATIONS
             escalations = [

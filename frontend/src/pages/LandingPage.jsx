@@ -23,7 +23,8 @@ export default function LandingPage() {
                 </div>
             </header>
 
-            <main className="flex-1 flex w-full flex-col lg:flex-row items-center justify-center px-10 gap-16">
+            {/* keep centered on small screens, spread between on large screens to avoid right-side blank */}
+            <main className="flex-1 flex w-full flex-col lg:flex-row items-center justify-center lg:justify-between px-10 gap-16">
                 <div className="max-w-xl space-y-6">
                     <h2 className="text-5xl font-extrabold leading-tight">
                         Insurance Made <span className="text-purple-300">Easy & Clear</span>

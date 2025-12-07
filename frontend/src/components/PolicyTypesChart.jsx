@@ -11,8 +11,8 @@ import {
 const PolicyTypesChart = ({ data = null }) => {
   // Default data
   let policyData = [
-    { name: 'Motor', value: 3200 },
-    { name: 'Health', value: 2000 },
+    { name: 'Motor', value: 32 },
+    { name: 'Health', value: 20 },
   ];
 
   // If analytics data provided, extract policy counts

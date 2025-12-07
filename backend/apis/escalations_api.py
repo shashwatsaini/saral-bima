@@ -48,15 +48,15 @@ def escalation_stats():
         total = db.session.query(func.count(Escalation.escalation_id)).scalar() or 0
         open_count = db.session.query(func.count(Escalation.escalation_id))\
             .filter(Escalation.current_status == "Open").scalar() or 0
-        closed_count = db.session.query(func.count(Escalation.escalation_id))\
-            .filter(Escalation.current_status == "Closed").scalar() or 0
+        investigating_count = db.session.query(func.count(Escalation.escalation_id))\
+            .filter(Escalation.current_status == "Investigating").scalar() or 0
         resolved_count = db.session.query(func.count(Escalation.escalation_id))\
             .filter(Escalation.current_status == "Resolved").scalar() or 0
 
         return jsonify({
             "total_escalations": total,
             "open_escalations": open_count,
-            "closed_escalations": closed_count,
+            "investigating_escalations": investigating_count,
             "resolved_escalations": resolved_count
         }), 200
 

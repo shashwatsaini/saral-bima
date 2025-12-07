@@ -136,17 +136,17 @@ export default function LoginPage() {
                 </div>
             </div>
 
-            <div className="flex flex-col md:flex-row justify-between gap-6 lg:gap-8 mt-10 w-full max-w-4xl">
-                {/* FAQ SECTION: fixed height and inner scroll */}
+            {/* Centered FAQ under the login card — matches card width */}
+            <div className="mt-6 w-full max-w-md mx-auto">
                 <div
-                    className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1"
-                    style={{ minHeight: 240, maxHeight: 240 }}
+                    className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg"
+                    style={{ maxHeight: 180 }}
                 >
                     <h3 className="text-lg font-semibold text-gray-800 mb-3">
                         FAQ Section
                     </h3>
 
-                    <div className="text-sm text-gray-500 overflow-y-auto h-full pr-2">
+                    <div className="text-sm text-gray-500 overflow-y-auto h-20 max-h-20 pr-2">
                         {faqs.length === 0 ? (
                             <p className="text-sm text-gray-500">No FAQs...</p>
                         ) : (
@@ -159,24 +159,6 @@ export default function LoginPage() {
                                 ))}
                             </ul>
                         )}
-                    </div>
-                </div>
-
-                {/* NEWS: match height so visual widths/heights align */}
-                <div
-                    className="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg flex-1"
-                    style={{ minHeight: 240, maxHeight: 240 }}
-                >
-                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                        General Insurance News
-                    </h3>
-                    <div className="text-sm text-gray-600 leading-relaxed overflow-y-auto h-full pr-2">
-                        <p>
-                            Stay updated with the latest news in the insurance industry. Learn
-                            about new regulations, tips for staying safe, and how to make the
-                            most of your policies.
-                        </p>
-                        {/* Longer news content will now scroll inside this box */}
                     </div>
                 </div>
             </div>

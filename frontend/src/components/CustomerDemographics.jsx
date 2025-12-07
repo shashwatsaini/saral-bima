@@ -4,8 +4,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 const CustomerDemographics = ({ data = null }) => {
   // Parse demographics from analytics data or use defaults
   let genderData = [
-    { name: 'Male', value: 8, color: '#6A5ACD' },
-    { name: 'Female', value: 4, color: '#BA55D3' },
+    { name: 'Male', value: 64, color: '#6A5ACD' },
+    { name: 'Female', value: 36, color: '#BA55D3' },
   ];
   let ageData = [
     { name: '18-30', value: 2 },

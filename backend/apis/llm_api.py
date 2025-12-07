@@ -150,10 +150,10 @@ def chatbot():
                     coverages=ensure_json_list_field(summary_json.get("coverages")),
                     waiting_period=(summary_json.get("waiting_period") or None),
                     policyholder_name=(summary_json.get("policy_holder_name") or None),
-                    policyholder_age=parse_int_safe(summary_json.get("policy_holder_age")),
-                    policyholder_gender=(summary_json.get("policy_holder_gender") or None),
+                    policyholder_age=parse_int_safe(summary_json.get("age")),
+                    policyholder_gender=(summary_json.get("gender") or None),
                     policyholder_address=(summary_json.get("policyholder_address") or None),
-                    policyholder_pincode=(summary_json.get("policyholder_pincode") or None),
+                    policyholder_pincode=parse_int_safe(summary_json.get("policyholder_pincode") or None),
                     plan_type=(summary_json.get("plan_type") or None),
                     policy_tenure=parse_int_safe(summary_json.get("policy_tenure")),
                     insurer=(summary_json.get("insurer") or None),
@@ -170,8 +170,12 @@ def chatbot():
                     # update fields on existing record
                     existing_motor.policy_start_date = parse_date_safe(summary_json.get("policy_start_date"))
                     existing_motor.policy_end_date = parse_date_safe(summary_json.get("policy_end_date"))
+<<<<<<< Updated upstream
                     policyholder_pincode=parse_int_safe(summary_json.get("policyholder_pincode")),
                     existing_motor.pincode = parse_int_safe(summary_json.get("policyholder_pincode"))
+=======
+                    existing_motor.policyholder_pincode = parse_int_safe(summary_json.get("pincode"))
+>>>>>>> Stashed changes
                     existing_motor.premiumamount = parse_decimal_safe(summary_json.get("premiumamount"))
                     existing_motor.idv = parse_decimal_safe(summary_json.get("idv"))
                     existing_motor.coverages = ensure_json_list_field(summary_json.get("coverages"))
@@ -191,7 +195,7 @@ def chatbot():
                         granular_data_field_id=granular_id,
                         policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                         policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
-                        pincode=parse_int_safe(summary_json.get("policyholder_pincode")),
+                        policyholder_pincode=parse_int_safe(summary_json.get("pincode")),
                         premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
                         idv=parse_decimal_safe(summary_json.get("idv")),
                         coverages=ensure_json_list_field(summary_json.get("coverages")),

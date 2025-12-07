@@ -31,8 +31,8 @@ const Escalations = () => {
         setStatsData([
           { label: "Total Cases", value: data.total_escalations || 0, color: "text-purple-700" },
           { label: "Open Cases", value: data.open_escalations || 0, color: "text-red-600" },
-          { label: "Resolved Cases", value: data.resolved_escalations || 0, color: "text-green-600" },
-          { label: "Closed Cases", value: data.closed_escalations || 0, color: "text-blue-600" },
+          { label: "Investigating Cases", value: data.investigating_escalations || 0, color: "text-green-600" },
+          { label: "Resolved Cases", value: data.resolved_escalations || 0, color: "text-blue-600" },
         ]);
       } catch (err) {
         console.error("Error fetching stats:", err);
@@ -126,9 +126,8 @@ const Escalations = () => {
             >
               <option value="All">All</option>
               <option value="Open">Open</option>
-              <option value="Resolved">Resolved</option>
               <option value="Investigating">Investigating</option>
-              <option value="Closed">Closed</option>
+              <option value="Resolved">Resolved</option>
             </select>
           </div>
         </div>
