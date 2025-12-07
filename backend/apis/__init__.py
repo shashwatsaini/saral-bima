@@ -31,6 +31,7 @@ from .healthfetcheddata_api import health_bp
 from .faq_api import faq_bp
 from .auth_api import auth_bp
 from .. import seed_data
+from .recommend_policy import recommendation_api
 
 def register_blueprint(app):
     app.register_blueprint(garage_bp, url_prefix='/api/garage')
@@ -42,6 +43,7 @@ def register_blueprint(app):
     app.register_blueprint(health_bp, url_prefix='/api/health')
     app.register_blueprint(faq_bp, url_prefix='/api/faqs')
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
+    app.register_blueprint(recommendation_api, url_prefix='/api/recommendation')
 
     # Idempotent seed: ensure default admin and sample rows exist.
     try:
