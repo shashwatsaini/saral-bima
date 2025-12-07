@@ -26,6 +26,10 @@ async def summarize_chunk_async(mistral: Mistral, model: str, chunk: str, policy
         Summarize this Health Insurance policy section.
         Extract or summarize: sum insured, coverages/inclusions, exclusions, waiting periods,
         freebies/benefits, and policy tenure.
+        - For policy_holder_age: extract the numeric age of the policyholder if present.
+        - For policy_holder_gender: extract "Male" or "Female" if present.
+        - For policyholder_pincode: extract the 6-digit pincode from the summary if present.
+
         """
     elif policy_type.lower() == "motor":
         focus_text = """
@@ -33,6 +37,7 @@ async def summarize_chunk_async(mistral: Mistral, model: str, chunk: str, policy
         Extract or summarize: IDV, premium amounts (OD and TP), policy start/end dates,
         vehicle details (make, model, registration, manufacturing year, fuel),
         and coverages or add-ons.
+        - For policyholder_pincode: extract the 6-digit pincode from the summary if present.
         """
     else:
         raise ValueError("policy_type must be either 'health' or 'motor'.")
@@ -59,8 +64,8 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
         schema = {
             "policy_type": "health",
             "policy_holder_name": "...",
-            "age": "...",
-            "gender": "...",
+            "policyholder_age": "...",
+            "policyholder_gender": "...",
             "policyholder_pincode": "...",
             "suminsured": "...",
             "coverages": ["..."],
@@ -78,7 +83,7 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
             "policy_type": "motor",
             "policy_start_date": "...",
             "policy_end_date": "...",
-            "pincode": "...",
+            "policyholder_pincode": "...",
             "premiumamount": "...",
             "idv": "...",
             "coverages": ["..."],
@@ -109,6 +114,9 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
         - a simple string, OR
         - a number (if appropriate), OR
         - a flat list of strings.
+        - For policy_holder_age: extract the numeric age of the policyholder if present.
+        - For policy_holder_gender: extract "Male" or "Female" if present.
+        - For policyholder_pincode: extract the 6-digit pincode from the summary if present.
         6. If you don't know a value, return an empty string "".
         7. For items like waiting_period, suminsured, premiumamount, idv:
         → Return them as simple strings only.

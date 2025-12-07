@@ -144,7 +144,6 @@ def chatbot():
                     granular_data_field_id=granular_id,
                     policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                     policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
-                    # pincode=parse_int_safe(summary_json.get("pincode")),
                     premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
                     suminsured=parse_decimal_safe(summary_json.get("suminsured")),
                     coverages=ensure_json_list_field(summary_json.get("coverages")),
@@ -170,12 +169,7 @@ def chatbot():
                     # update fields on existing record
                     existing_motor.policy_start_date = parse_date_safe(summary_json.get("policy_start_date"))
                     existing_motor.policy_end_date = parse_date_safe(summary_json.get("policy_end_date"))
-<<<<<<< Updated upstream
-                    policyholder_pincode=parse_int_safe(summary_json.get("policyholder_pincode")),
-                    existing_motor.pincode = parse_int_safe(summary_json.get("policyholder_pincode"))
-=======
-                    existing_motor.policyholder_pincode = parse_int_safe(summary_json.get("pincode"))
->>>>>>> Stashed changes
+                    existing_motor.policyholder_pincode = parse_int_safe(summary_json.get("policyholder_pincode"))
                     existing_motor.premiumamount = parse_decimal_safe(summary_json.get("premiumamount"))
                     existing_motor.idv = parse_decimal_safe(summary_json.get("idv"))
                     existing_motor.coverages = ensure_json_list_field(summary_json.get("coverages"))
@@ -186,7 +180,7 @@ def chatbot():
                     existing_motor.mfg_year = parse_int_safe(summary_json.get("mfg_year")) or existing_motor.mfg_year
                     existing_motor.veh_make = (summary_json.get("veh_make") or existing_motor.veh_make)
                     existing_motor.veh_model = (summary_json.get("veh_model") or existing_motor.veh_model)
-                    existing_motor.fuel = (summary_json.get("fuel") or existing_motor.fuel)
+                    existing_motor.fuel = (summary_json.get("fuel") or existing_motor.fuel) 
                     existing_motor.ncb = parse_decimal_safe(summary_json.get("ncb")) or existing_motor.ncb
                     existing_motor.package_type = (summary_json.get("package_type") or existing_motor.package_type)
                     db.session.add(existing_motor)
@@ -195,7 +189,7 @@ def chatbot():
                         granular_data_field_id=granular_id,
                         policy_start_date=parse_date_safe(summary_json.get("policy_start_date")),
                         policy_end_date=parse_date_safe(summary_json.get("policy_end_date")),
-                        policyholder_pincode=parse_int_safe(summary_json.get("pincode")),
+                        policyholder_pincode=parse_int_safe(summary_json.get("policyholder_pincode")),
                         premiumamount=parse_decimal_safe(summary_json.get("premiumamount")),
                         idv=parse_decimal_safe(summary_json.get("idv")),
                         coverages=ensure_json_list_field(summary_json.get("coverages")),
