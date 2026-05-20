@@ -5,7 +5,8 @@ import json
 import regex as re
 import asyncio
 from PyPDF2 import PdfReader
-from mistralai import Mistral
+from langchain_mistralai import ChatMistralAI
+from langchain_core.messages import SystemMessage, HumanMessage
 
 def extract_text_from_pdf(pdf_path: str) -> str:
     """Extract text from all pages in a PDF."""
@@ -18,7 +19,7 @@ def chunk_text(text: str, max_chars: int = 4000) -> list[str]:
     return [text[i:i + max_chars] for i in range(0, len(text), max_chars)]
 
 
-async def summarize_chunk_async(mistral: Mistral, model: str, chunk: str, policy_type: str) -> tuple[str, int]:
+async def summarize_chunk_async(llm: ChatMistralAI, chunk: str, policy_type: str) -> tuple[str, int]:
     """Asynchronously summarize one chunk of text with Mistral."""
 
     if policy_type.lower() == "health":
@@ -48,16 +49,18 @@ async def summarize_chunk_async(mistral: Mistral, model: str, chunk: str, policy
     {chunk}
     """
 
-    res = await mistral.chat.complete_async(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        stream=False
-    )
+    res = await llm.ainvoke([HumanMessage(content=prompt)])
 
-    return res.choices[0].message.content.strip(), res.usage.total_tokens
+    total_tokens = 0
+    if hasattr(res, "usage_metadata") and res.usage_metadata:
+        total_tokens = res.usage_metadata.get("total_tokens", 0)
+    elif "token_usage" in res.response_metadata:
+        total_tokens = res.response_metadata["token_usage"].get("total_tokens", 0)
+
+    return res.content.strip(), total_tokens
 
 
-async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[str], policy_type: str) -> tuple[dict, int]:
+async def combine_summaries_async(llm: ChatMistralAI, summaries: list[str], policy_type: str) -> tuple[dict, int]:
     """Combine multiple summaries into one structured JSON based on policy type."""
 
     if policy_type.lower() == "health":
@@ -131,48 +134,51 @@ async def combine_summaries_async(mistral: Mistral, model: str, summaries: list[
         {json.dumps(schema, indent=2)}
         """
 
-    res = await mistral.chat.complete_async(
-        model=model,
-        messages=[{"role": "user", "content": combined_prompt}],
-        stream=False
-    )
+    res = await llm.ainvoke([HumanMessage(content=combined_prompt)])
 
-    content = res.choices[0].message.content.strip()
+    content = res.content.strip()
+    
+    total_tokens = 0
+    if hasattr(res, "usage_metadata") and res.usage_metadata:
+        total_tokens = res.usage_metadata.get("total_tokens", 0)
+    elif "token_usage" in res.response_metadata:
+        total_tokens = res.response_metadata["token_usage"].get("total_tokens", 0)
+
     try:
         parsed = json.loads(content)
     except Exception:
         parsed = {"raw_output": content}
 
-    return parsed, res.usage.total_tokens
+    return parsed, total_tokens
 
 
 async def summarize_policy_async(pdf_path: str, model: str, api_key: str, policy_type: str) -> dict:
     """Full async summarization pipeline for long insurance PDFs."""
 
-    async with Mistral(api_key=api_key) as mistral:
+    # Step 1: Extract text and chunk
+    text = extract_text_from_pdf(pdf_path)
+    chunks = chunk_text(text)
 
-        # Step 1: Extract text and chunk
-        text = extract_text_from_pdf(pdf_path)
-        chunks = chunk_text(text)
+    print(f"🔹 Summarizing {len(chunks)} chunks concurrently for {policy_type} policy...")
 
-        print(f"🔹 Summarizing {len(chunks)} chunks concurrently for {policy_type} policy...")
+    llm = ChatMistralAI(model=model, mistral_api_key=api_key, temperature=0)
 
-        # Step 2: Run async summarization for all chunks
-        tasks = [summarize_chunk_async(mistral, model, c, policy_type) for c in chunks]
+    # Step 2: Run async summarization for all chunks
+    tasks = [summarize_chunk_async(llm, c, policy_type) for c in chunks]
 
-        partial_summaries = []
-        total_tokens = 0
+    partial_summaries = []
+    total_tokens = 0
 
-        for task in asyncio.as_completed(tasks):
-            summary, tokens = await task
-            partial_summaries.append(summary)
-            total_tokens += tokens
+    for task in asyncio.as_completed(tasks):
+        summary, tokens = await task
+        partial_summaries.append(summary)
+        total_tokens += tokens
 
-        # Step 3: Combine summaries into structured JSON
-        print("🔹 Combining summaries into structured JSON...")
-        final_summary, combine_tokens = await combine_summaries_async(mistral, model, partial_summaries, policy_type)
+    # Step 3: Combine summaries into structured JSON
+    print("🔹 Combining summaries into structured JSON...")
+    final_summary, combine_tokens = await combine_summaries_async(llm, partial_summaries, policy_type)
 
-        total_tokens += combine_tokens
+    total_tokens += combine_tokens
 
     return final_summary, total_tokens
 
@@ -252,28 +258,18 @@ async def llm_chat_response(model, api_key, user_query, policy_type, summary_dat
         SYSTEM_PROMPT = system_prompt
 
     messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT
-        },
-        {
-            "role": "user",
-            "content": (
-                f"User Query: {user_query}\n"
-                f"Policy Type: {policy_type}\n"
-                f"Extracted Policy Fields (JSON):\n{json.dumps(summary_data, indent=2)}"
-            )
-        }
+        SystemMessage(content=SYSTEM_PROMPT),
+        HumanMessage(content=(
+            f"User Query: {user_query}\n"
+            f"Policy Type: {policy_type}\n"
+            f"Extracted Policy Fields (JSON):\n{json.dumps(summary_data, indent=2)}"
+        ))
     ]
 
-    async with Mistral(api_key=api_key) as client:
-        completion = await client.chat.complete_async(
-            model=model,
-            messages=messages,
-            temperature=0.2
-        )
+    llm = ChatMistralAI(model=model, mistral_api_key=api_key, temperature=0.2)
+    completion = await llm.ainvoke(messages)
 
-    return completion.choices[0].message.content.strip()
+    return completion.content.strip()
 
 
 async def call_llm_recommendation_async(model, payload):
@@ -452,15 +448,10 @@ async def call_llm_recommendation_async(model, payload):
         -------------------------------------------------------
     """
 
-    # Call Mistral
-    async with Mistral(api_key=os.getenv("MISTRAL_API_KEY")) as client:
-        res = await client.chat.complete_async(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            stream=False
-        )
+    llm = ChatMistralAI(model=model, mistral_api_key=os.getenv("MISTRAL_API_KEY"), temperature=0)
+    res = await llm.ainvoke([HumanMessage(content=prompt)])
 
-    raw_output = res.choices[0].message.content.strip()
+    raw_output = res.content.strip()
 
     try:
         parsed = json.loads(raw_output)

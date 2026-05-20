@@ -1,4 +1,5 @@
-from mistralai import Mistral
+from langchain_mistralai import ChatMistralAI
+from langchain_core.messages import SystemMessage, HumanMessage
 import json
 
 async def generate_faqs_from_escalations(model, api_key, escalation_texts):
@@ -30,15 +31,11 @@ async def generate_faqs_from_escalations(model, api_key, escalation_texts):
     """
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": USER_PROMPT}
+        SystemMessage(content=SYSTEM_PROMPT),
+        HumanMessage(content=USER_PROMPT)
     ]
 
-    async with Mistral(api_key=api_key) as client:
-        completion = await client.chat.complete_async(
-            model=model,
-            messages=messages,
-            temperature=0.2
-        )
+    llm = ChatMistralAI(model=model, mistral_api_key=api_key, temperature=0.2)
+    completion = await llm.ainvoke(messages)
 
-    return completion.choices[0].message.content.strip()
+    return completion.content.strip()

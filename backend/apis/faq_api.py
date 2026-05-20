@@ -1,7 +1,9 @@
 from flask import Blueprint, jsonify, request
 from ..models import db, Escalation, FAQ
 from ..functions.faq_functions import generate_faqs_from_escalations
+from ..functions.ai_functions import extract_json_from_response
 import os
+import asyncio
 
 faq_bp = Blueprint("faq_api", __name__)
 
@@ -39,12 +41,24 @@ def generate_faqs():
     if not escalation_texts:
         return jsonify({"message": "No escalations found to generate FAQs."}), 404
 
-    # 2. Generate FAQs using LLM (placeholder for now)
-    generated_faqs = generate_faqs_from_escalations(
-        model='mistral-medium-2505',
-        api_key=os.getenv("MISTRAL_API_KEY"),
-        escalation_texts=escalation_texts
-    )
+    # 2. Generate FAQs using LLM
+    try:
+        raw_faqs = asyncio.run(generate_faqs_from_escalations(
+            model='mistral-medium-2505',
+            api_key=os.getenv("MISTRAL_API_KEY"),
+            escalation_texts=escalation_texts
+        ))
+        generated_faqs = extract_json_from_response(raw_faqs)
+        if not isinstance(generated_faqs, list):
+            if isinstance(generated_faqs, dict):
+                for k, v in generated_faqs.items():
+                    if isinstance(v, list):
+                        generated_faqs = v
+                        break
+            if not isinstance(generated_faqs, list):
+                generated_faqs = []
+    except Exception as e:
+        return jsonify({"error": f"Failed to generate FAQs: {str(e)}"}), 500
 
     # 3. Save new FAQs to DB
     new_faq_objs = []
