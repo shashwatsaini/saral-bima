@@ -12,26 +12,6 @@ from flask_jwt_extended import JWTManager
 from .jwt_integration import init_jwt
 from .apis.auth_api import auth_bp
 from flask_cors import CORS
-
-# def create_app():
-#     # Load environment variables from .env file
-#     load_dotenv()
-
-#     app = Flask(__name__)
-
-#     env = os.getenv('FLASK_ENV', 'local')
-
-#     app.config.from_object('backend.config.DevelopmentConfig' if env == 'local' else 'backend.config.ProductionConfig')
-#     register_blueprint(app)
-
-#     jwt = JWTManager(app)
-#     init_jwt(jwt)
-
-#     db.init_app(app)
-#     migrate = Migrate(app, db, directory='backend/migrations')
-
-#     return app
-
 migrate = Migrate()
 
 def create_app():

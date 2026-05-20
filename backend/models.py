@@ -172,5 +172,3 @@ class RefreshToken(db.Model):
     expires_at = db.Column(db.DateTime)
     user_agent = db.Column(db.String(255))
     ip = db.Column(db.String(50))
-
-#need to add my company policies table later

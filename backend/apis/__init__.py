@@ -1,26 +1,3 @@
-# from apis.garage_api import garage_bp
-# from apis.hospital_api import hospital_bp
-# from apis.motorfetcheddata_api import motor_bp
-# from apis.display_api import display_bp
-# from apis.llm_api import llm_bp
-# from apis.escalations_api import escalations_bp
-# from apis.healthfetcheddata_api import health_bp
-# from apis.faq_api import faq_bp
-# from apis.auth_api import auth_bp
-# from .. import seed_data
-
-
-# from .apis.garage_api import garage_bp
-# from .apis.hospital_api import hospital_bp
-# from .apis.motorfetcheddata_api import motor_bp
-# from .apis.display_api import display_bp
-# from .apis.llm_api import llm_bp
-# from .apis.escalations_api import escalations_bp
-# from .apis.healthfetcheddata_api import health_bp
-# from .apis.faq_api import faq_bp
-# from .apis.auth_api import auth_bp
-# from .. import seed_data
-
 from .garage_api import garage_bp
 from .hospital_api import hospital_bp
 from .motorfetcheddata_api import motor_bp
